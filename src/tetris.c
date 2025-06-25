@@ -8,7 +8,12 @@
 #define WIDTH 10
 #define HEIGHT 20
 
-typedef int Shapes[4][4];
+typedef struct {
+    int matrix[4][4];
+    int x;
+    int y;
+    int index;
+} Tetromino;
 
 void pause_game(int index) {
     while (1) {
@@ -50,25 +55,25 @@ void print_rectangle() {
     mvprintw(HEIGHT + 1, WIDTH + 11, "\u255D\n"); // Правый нижний угол
 }
 
-void take_shapes(Shapes shape[7]) {
-    Shapes tmp[7] = {
+int take_random_shape(Tetromino *shape, int index) {
+    int tmp[7][4][4] = {
     {
         {0, 0, 0, 0},
+        {1, 1, 1, 1},
         {0, 0, 0, 0},
-        {0, 0, 0, 0},
-        {1, 1, 1, 1}
+        {0, 0, 0, 0}
     },
     {
-        {0, 0, 0, 0},
-        {0, 0, 0, 0},
         {0, 0, 1, 0},
-        {1, 1, 1, 0}
+        {1, 1, 1, 0},
+        {0, 0, 0, 0},
+        {0, 0, 0, 0}
     },
     {
-        {0, 0, 0, 0},
-        {0, 0, 0, 0},
         {0, 1, 1, 0},
-        {1, 1, 0, 0}
+        {1, 1, 0, 0},
+        {0, 0, 0, 0},
+        {0, 0, 0, 0}
     },
     {
         {0, 0, 0, 0},
@@ -77,28 +82,33 @@ void take_shapes(Shapes shape[7]) {
         {0, 0, 0, 0}
     },
     {
-        {0, 0, 0, 0},
-        {0, 0, 0, 0},
+        {1, 0, 0, 0},
         {1, 1, 1, 0},
-        {0, 0, 1, 0}
+        {0, 0, 0, 0},
+        {0, 0, 0, 0}
     },
     {
-        {0, 0, 0, 0},
-        {0, 0, 0, 0},
         {1, 1, 0, 0},
-        {0, 1, 1, 0}
+        {0, 1, 1, 0},
+        {0, 0, 0, 0},
+        {0, 0, 0, 0}
     },
     {
-        {0, 0, 0, 0},
-        {0, 0, 0, 0},
         {0, 1, 0, 0},
-        {1, 1, 1, 0}
+        {1, 1, 1, 0},
+        {0, 0, 0, 0},
+        {0, 0, 0, 0}
     }
 };
-    for (int i = 0; i < 7; i++)
-        for (int y = 0; y < 4; y++)
-            for (int x = 0; x < 4; x++)
-                shape[i][y][x] = tmp[i][y][x];
+    for (int y = 0; y < 4; y++) {
+        for (int x = 0; x < 4; x++) {
+            shape->matrix[y][x] = tmp[index][y][x];
+        }
+    }
+    shape->x = 1;
+    shape->y = 1;
+    
+    return index;
 }
 
 
@@ -115,11 +125,11 @@ int take_offset(int matrix[4][4]) {
     return offset;
 }
 
-void print_tetremino(int tetremino[4][4], int X, int Y) {
-    int offset = take_offset(tetremino);
+void print_tetromino(Tetromino shape, int X, int Y) {
+    int offset = take_offset(shape.matrix);
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            if (tetremino[i][j]) {
+            if (shape.matrix[i][j]) {
                 if (Y + i - offset == 0){
                     offset--;
                 }
@@ -129,11 +139,11 @@ void print_tetremino(int tetremino[4][4], int X, int Y) {
     }
 }
 
-void clean_tetremino(int tetremino[4][4], int X, int Y) {
-    int offset = take_offset(tetremino);
+void clean_tetremino(Tetromino shape, int X, int Y) {
+    int offset = take_offset(shape.matrix);
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            if (tetremino[i][j]) {
+            if (shape.matrix[i][j]) {
                 if (Y + i - offset == 0){
                     offset--;
                 }
@@ -143,25 +153,13 @@ void clean_tetremino(int tetremino[4][4], int X, int Y) {
     }
 }
 
-int take_random_shape(Shapes shape, int index) { // убрать индекс
-    Shapes tmp[7];
-    take_shapes(tmp);
 
-    //int rand_num = rand() % 7;
-    for (int i = 0; i < 4; i++){
-        for (int j = 0; j < 4; j++){
-            shape[i][j] = tmp[index][i][j];
-        }
-    }
-    return index;
-}
-
-void move_right(int field[HEIGHT][WIDTH], Shapes tetremino, int *X, int Y) {
+void move_right(int field[HEIGHT][WIDTH], Tetromino shape, int *X, int Y) {
     int flag = 1;
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            if (tetremino[i][j]) {
-                int field_y = Y + i - take_offset(tetremino);
+            if (shape.matrix[i][j]) {
+                int field_y = Y + i - take_offset(shape.matrix) - 1;
                 int field_x = *X + j - 11;
                 if (field_x >= WIDTH - 1 || field[field_y][field_x + 1]) {
                     flag = 0;
@@ -171,18 +169,18 @@ void move_right(int field[HEIGHT][WIDTH], Shapes tetremino, int *X, int Y) {
     }
     if (flag == 1){
         (*X)++;
-        clean_tetremino(tetremino, *X - 1, Y);
-        print_tetremino(tetremino, *X, Y);
+        clean_tetremino(shape, *X - 1, Y);
+        print_tetromino(shape, *X, Y);
         refresh();
     }
 }
 
-void move_left(int field[HEIGHT][WIDTH], Shapes tetremino, int *X, int Y) {
+void move_left(int field[HEIGHT][WIDTH], Tetromino shape, int *X, int Y) {
     int flag = 1;
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            if (tetremino[i][j]) {
-                int field_y = Y + i - take_offset(tetremino);
+            if (shape.matrix[i][j]) {
+                int field_y = Y + i - take_offset(shape.matrix) - 1;
                 int field_x = *X + j - 11;
                 if (field_x <= 0 || field[field_y][field_x - 1]) {
                     flag = 0;
@@ -190,23 +188,21 @@ void move_left(int field[HEIGHT][WIDTH], Shapes tetremino, int *X, int Y) {
             }
         }
     }
-    if (flag == 1){
+    if (flag == 1) {
         (*X)--;
-        clean_tetremino(tetremino, *X + 1, Y);
-        print_tetremino(tetremino, *X, Y);
+        clean_tetremino(shape, *X + 1, Y);
+        print_tetromino(shape, *X, Y);
         refresh();
     }
 }
 
-int can_move_down(int field[HEIGHT][WIDTH], Shapes tetremino, int X, int Y) {
+int can_move_down(int field[HEIGHT][WIDTH], Tetromino shape, int X, int Y) {
     int flag = 1;
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            if (tetremino[i][j]) {
-                int field_y = Y + i - take_offset(tetremino) - 1;
+            if (shape.matrix[i][j]) {
+                int field_y = Y + i - take_offset(shape.matrix) - 1;
                 int field_x = X + j - 11;
-                 mvprintw(5, 50, "%d", field_y);
-
                 if (Y > HEIGHT || (field_y >= 0 && field[field_y][field_x])) {
                     flag = 0;
                 }
@@ -216,88 +212,140 @@ int can_move_down(int field[HEIGHT][WIDTH], Shapes tetremino, int X, int Y) {
     return flag;
 }
 
-void lock_shape(int field[HEIGHT][WIDTH], Shapes tetremino, int X, int Y) {
+void lock_shape(int field[HEIGHT][WIDTH], Tetromino shape, int X, int Y) {
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            int field_y = Y + i - take_offset(tetremino) - 1;
+            int field_y = Y + i - take_offset(shape.matrix) - 1;
             int field_x = X + j - 11;
-                mvprintw(7, 50, "%d", field_y);
-
-            if (tetremino[i][j] && field_y >= 0 && field_y < 20 && field_x >= 0 && field_x < 10) {
-                field[field_y][field_x] = tetremino[i][j];
+            if (shape.matrix[i][j] && field_y >= 0 && field_y < 20 && field_x >= 0 && field_x < 10) {
+                field[field_y][field_x] = shape.matrix[i][j];
             }
         }
         
     }
 }
 
-void copy_shape(int tmp[4][4], Shapes shape){
+void copy_shape(Tetromino *copy, int paste[4][4]){
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            tmp[j][i] = shape[j][i];
+            copy->matrix[i][j] = paste[i][j];
         }
     }
 }
 
-void turn_right(int field[HEIGHT][WIDTH], Shapes tetremino, int X, int Y) {
-    int tmp[4][4];
+int can_turn(int field[HEIGHT][WIDTH], Tetromino shape, int tmp[4][4], int *X, int *Y) {
     int flag = 1;
-    copy_shape(tmp, tetremino);
-    for (int i = 0; i < 4; i++) {
-        for (int j = 0; j < 4; j++) {
-            tmp[j][3 - i] = tetremino[i][j];
-        }
-    }
-
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
             if (tmp[i][j]) {
-                int field_y = Y + i - take_offset(tetremino) - 1;
-                int field_x = X + j - 11;
-                if (field_x > WIDTH || field_x < 0 || field_y > HEIGHT || field_y < 0 || field[field_y][field_x]) flag = 0;
+                int field_y = *Y + i - take_offset(tmp) - 1;
+                int field_x = *X + j - 11;
+                if (field_y > HEIGHT || field[field_y][field_x]) flag = 0;
+                else clean_tetremino(shape, *X, *Y);
+                if (field_x >= WIDTH && flag == 1) *X -= field_x - WIDTH + 1;
+                if (field_x <= 0 && flag == 1) *X += j + 1;
+                while (field_y < 0 && flag == 1) {
+                    (*Y)++;
+                    field_y = *Y + i - take_offset(tmp) - 1;
+                }
+                
             }
         }
     }
-    if (flag == 1){
-        clean_tetremino(tetremino, X, Y);
-        copy_shape(tetremino, tmp);
-        print_tetremino(tetremino, X, Y);
+    return flag;
+}
+
+void turn_right(int field[HEIGHT][WIDTH], Tetromino *shape, int *X, int *Y, int index) {
+    int tmp[4][4] = {{0,0,0,0}, {0,0,0,0}, {0,0,0,0}, {0,0,0,0}};
+    int flag = 1;
+
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 4; j++) {
+            if (shape->matrix[i][j]) {
+                int ni = shape->x + (j - shape->y);
+                int nj = shape->y - (i - shape->x);
+                if (ni >= 0 && ni < 4 && nj >= 0 && nj < 4) {
+                    tmp[ni][nj] = 1;
+                }
+            }
+        }
+    }
+    flag = can_turn(field, *shape,tmp, X, Y);
+    if (flag == 1 && index == 0) {
+        if (shape->x == 1 && shape->y == 1) {
+        shape->x = 2;
+        shape->y = 1;
+    } else if (shape->x == 2 && shape->y == 1) {
+        shape->x = 2;
+        shape->y = 2;
+    } else if (shape->x == 2 && shape->y == 2){
+        shape->x = 1;
+        shape->y = 2;
+    } else if (shape->x == 1 && shape->y == 2){
+        shape->x = 1;
+        shape->y = 1;
+    }
+    }
+
+    if (flag == 1) {
+        clean_tetremino(*shape, *X, *Y);
+        copy_shape(shape, tmp);
+        print_tetromino(*shape, *X, *Y);
         refresh();
     }
 }
 
-void turn_left(int field[HEIGHT][WIDTH], Shapes tetremino, int X, int Y) {
-    int tmp[4][4];
+void turn_left(int field[HEIGHT][WIDTH], Tetromino *shape, int *X, int *Y, int index) {
+    int tmp[4][4] = {{0,0,0,0}, {0,0,0,0}, {0,0,0,0}, {0,0,0,0}};
     int flag = 1;
-    copy_shape(tmp, tetremino);
-    for (int i = 0; i < 4; i++) {
-        for (int j = 0; j < 4; j++) {
-            tmp[3 - j][i] = tetremino[i][j];
-        }
+    int tmp_x = shape->x;
+    int tmp_y = shape->y;
+    if (index == 0 && shape->x == 1 && shape->y == 1) {
+        shape->x = 1;
+        shape->y = 2;
+    } else if (index == 0 && shape->x == 1 && shape->y == 2) {
+        shape->x = 2;
+        shape->y = 2;
+    } else if (index == 0 && shape->x == 2 && shape->y == 2) {
+        shape->x = 2;
+        shape->y = 1;
+    } else if (index == 0 && shape->x == 2 && shape->y == 1){
+        shape->x = 1;
+        shape->y = 1;
     }
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            if (tmp[i][j]) {
-                int field_y = Y + i - take_offset(tetremino) - 1;
-                int field_x = X + j - 11;
-                if (field_x > WIDTH || field_x < 0 || field_y > HEIGHT || field_y < 0 || field[field_y][field_x]) flag = 0;
+            if (shape->matrix[i][j]) {
+                int ni = shape->x - (j - shape->y);
+                int nj = shape->y + (i - shape->x);
+                if (ni >= 0 && ni < 4 && nj >= 0 && nj < 4) {
+                    tmp[ni][nj] = 1;
+                }
             }
         }
     }
-    if (flag == 1){
-        clean_tetremino(tetremino, X, Y);
-        copy_shape(tetremino, tmp);
-        print_tetremino(tetremino, X, Y);
+    
+    flag = can_turn(field, *shape,tmp, X, Y);
+
+    if (flag == 0 && index == 0){
+        shape->x = tmp_x;
+        shape->y = tmp_y;
+    }
+
+    if (flag == 1) {
+        clean_tetremino(*shape, *X, *Y);
+        copy_shape(shape, tmp);
+        print_tetromino(*shape, *X, *Y);
         refresh();
     }
 }
 
-void hard_drop(int field[HEIGHT][WIDTH], Shapes tetremino, int X, int *Y) {
-    clean_tetremino(tetremino, X, *Y);
-    while (can_move_down(field, tetremino, X, *Y)){
+void hard_drop(int field[HEIGHT][WIDTH], Tetromino shape, int X, int *Y) {
+    clean_tetremino(shape, X, *Y);
+    while (can_move_down(field, shape, X, *Y)){
         (*Y)++;
     }
-    print_tetremino(tetremino, X, *Y);
+    print_tetromino(shape, X, *Y);
     refresh();
     
 }
@@ -355,45 +403,59 @@ int destroy_lines(int field[HEIGHT][WIDTH]) {
     return lines;
 }
 
+int game_over(int field[HEIGHT][WIDTH]) {
+    int game_over = 1;
+    if (field[0][WIDTH / 2]) game_over = 0;
+    return game_over;
+}
+
 void game() {
     pause_game(1);
     int index = 0;
-    Shapes tetremino;
+    Tetromino shape;
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 4; j++) {
+            shape.matrix[i][j] = 0;
+        }
+    }
 
     int field[HEIGHT][WIDTH];
     fill_field(field);
+    take_random_shape(&shape, index); // переделать рандом
 
-    take_random_shape(tetremino, index); // переделать рандом
-    index++;
     int X = 14;
     int Y = 1;
-    while (1) {
+    while (game_over(field)) {
         print_field(field);
-        if (Y != 1) clean_tetremino(tetremino, X, Y - 1);
-        print_tetremino(tetremino, X, Y);
+        if (Y != 1) clean_tetremino(shape, X, Y - 1);
+        print_tetromino(shape, X, Y);
         refresh();
         int game_key = getch();
         if (game_key != ERR){
             if (game_key == 'x') break;
             if (game_key == 'p') pause_game(0);
-            if (index == 7) index = 0;
-            if (game_key == 'q') turn_left(field, tetremino, X, Y);
-            if (game_key == 'e') turn_right(field, tetremino, X, Y);
-            if (game_key == KEY_LEFT) move_left(field, tetremino, &X, Y);
-            if (game_key == KEY_RIGHT) move_right(field, tetremino, &X, Y);
-            if (game_key == KEY_DOWN) Y++; //hard_drop(field, tetremino, X, &Y);
+            if (game_key == 'q' && index != 3) turn_left(field, &shape, &X, &Y, index);
+            if (game_key == 'e' && index != 3) turn_right(field, &shape, &X, &Y, index);
+            if (game_key == KEY_LEFT) move_left(field, shape, &X, Y);
+            if (game_key == KEY_RIGHT) move_right(field, shape, &X, Y);
+            if (game_key == KEY_DOWN) Y++; //hard_drop(field, shape, X, &Y);
         }
         
-        if (!can_move_down(field, tetremino, X, Y)) {
-            lock_shape(field, tetremino, X, Y - 1);
+        if (!can_move_down(field, shape, X, Y)) {
+            lock_shape(field, shape, X, Y - 1);
             Y = 1;
             X = 14;
-            take_random_shape(tetremino, index);
             index++;
+            if (index == 7) index = 0;
+            take_random_shape(&shape, index);
         }
         destroy_lines(field);
         napms(1);
     }
+    clear();
+    mvprintw(10, 25, "GAME OVER");
+    refresh();
+    napms(1000);
 }
 
 int main(void) {
