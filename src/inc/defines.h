@@ -30,4 +30,7 @@
 #define WIDTH 10
 #define HEIGHT 20
 
+#define FIELD_X_OFFSET 11  // поле начинается с X = 11 (0 индекс = 11 на экране)
+#define FIELD_Y_OFFSET 1   // поле начинается с Y = 1  (0 индекс = 1 на экране)
+
 #endif

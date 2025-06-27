@@ -2,6 +2,9 @@
 #define TETRIS_FRONTEND_H
 
 #include "defines.h"
+#include "objects.h"
+#include "fsm.h"
+
 
 void print_rectangle();
 
@@ -9,6 +12,20 @@ void pause_game();
 
 void draw_next_box();
 
-void draw_stats_box(int score, int elapsed_seconds, int level);
+void draw_stats_box(GameInfo_t game, int elapsed_seconds);
+
+void print_tetromino(Tetromino shape, int X, int Y);
+
+void clean_tetromino(Tetromino shape, int X, int Y);
+
+void print_next_generation(Tetromino shape);
+
+void move_right(GameInfo_t game, Tetromino shape, int *X, int Y);
+
+void move_left(GameInfo_t game, Tetromino shape, int *X, int Y);
+
+void turn_right(GameInfo_t game, Tetromino *shape, int *X, int *Y);
+
+void turn_left(GameInfo_t game, Tetromino *shape, int *X, int *Y);
 
 #endif

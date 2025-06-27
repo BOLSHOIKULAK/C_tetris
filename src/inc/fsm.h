@@ -4,35 +4,27 @@
 #include "defines.h"
 
 typedef enum {
-    START,
-    SPAWN,
-    MOVING,
-    SHIFTING,
-    ATTACHING,
-    GAME_OVER,
-    PAUSED
-} GameState;
-
-typedef enum {
-    SIG_NONE,           // ничего не произошло
-    SIG_START,          // запуск игры
-    SIG_PAUSE,          // пауза
-    SIG_QUIT,           // завершение игры
-    SIG_LEFT,           // ← влево
-    SIG_RIGHT,          // → вправо
-    SIG_DOWN,           // ↓ вниз мнгновенное падение
-    SIG_ROTATE_CW,      // поворот по часовой 
-    SIG_ROTATE_CCW,     // поворот против часовой 
-    SIG_TICK,           // автоматическое падение (тик)
-} Signal;
+  Start,
+  Pause,
+  Terminate,
+  Left,
+  Right,
+  Up,
+  Down,
+  Action
+} UserAction_t;
 
 typedef struct {
-    int field[HEIGHT][WIDTH];
-    int piece[4][4];
-    int next_piece[4][4];
-    int x, y;
-    int score;
-    GameState state;
-} Game;
+  int **field;
+  int **next;
+  int score;
+  int high_score;
+  int level;
+  int speed;
+  int pause;
+} GameInfo_t;
 
+void userInput(UserAction_t action, bool hold);
+
+GameInfo_t updateCurrentState();
 #endif
