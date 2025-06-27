@@ -1,0 +1,33 @@
+#ifndef DEFINES_H
+#define DEFINES_H
+
+#include <locale.h>
+#include <ncurses.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <unistd.h>
+
+#define WIN_INIT(ms){\
+    rand();\
+    srand(time(NULL));\
+    setlocale(LC_ALL, "");\
+    initscr();\
+    noecho();\
+    curs_set(0);\
+    keypad(stdscr, TRUE);\
+    timeout(ms);\
+  }
+// srand(time(NULL)) - Значения для rand
+// setlocale(LC_ALL, "") - Чтобы символы Unicode отображались корректно
+// initscr() - Инициализация ncurses
+// rand() - Первое значение для rand
+// keypad(stdscr, TRUE) - Поддержка f клавиш и стрелок
+// noecho() - Ввод с клавиатуры не отображается на экране
+// curs_set(0) - Скрываем курсор
+// nodelay(stdscr, TRUE) - Чтобы getch() не останавливал выполнение программы
+
+#define WIDTH 10
+#define HEIGHT 20
+
+#endif

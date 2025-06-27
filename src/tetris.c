@@ -1,12 +1,6 @@
-#include <locale.h>
-#include <ncurses.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
-#include <unistd.h>
-
-#define WIDTH 10
-#define HEIGHT 20
+#include "inc/defines.h"
+#include "inc/fsm.h"
+#include "inc/tetris_frontend.h"
 
 typedef struct {
   int matrix[4][4];
@@ -16,122 +10,8 @@ typedef struct {
   int next_figure;
 } Tetromino;
 
-void pause_game(int index) {
-  while (1) {
-    if (index == 1)
-      mvprintw(2, 50, "press f to start");
-    else
-      mvprintw(2, 49, "press f to continue");
-    refresh();
-    napms(500);
-    mvprintw(2, 49, "                   ");
-    refresh();
-    if (getch() == 'f') break;
-    napms(500);
-  }
-}
-
-void print_rectangle() {
-  // Верхняя граница
-  mvprintw(0, 10, "\u2554");  // Левый верхний угол
-  for (int i = 11; i < WIDTH + 11; i++) {
-    move(0, i);
-    printw("═");  // ═
-  }
-  mvprintw(0, WIDTH + 11, "\u2557");  // Правый верхний угол
-
-  // Боковые границы
-  for (int i = 1; i < HEIGHT + 1; i++) {
-    mvprintw(i, 10, "\u2551");
-    for (int j = 11; j < WIDTH + 11; j++) {
-      mvprintw(i, j, " ");
-    }
-    mvprintw(i, WIDTH + 11, "\u2551");
-  }
-
-  // Нижняя граница
-  move(HEIGHT + 1, 10);
-  printw("\u255A");  // Левый нижний угол
-  for (int i = 11; i < WIDTH + 11; i++) {
-    mvprintw(HEIGHT + 1, i, "═");
-  }
-  mvprintw(HEIGHT + 1, WIDTH + 11, "\u255D\n");  // Правый нижний угол
-}
-
-void draw_next_box() {
-  int top = 1;                // строка (смещение вниз)
-  int left = 10 + WIDTH + 5;  // смещение от поля
-
-  int box_width = 8;
-  int box_height = 6;
-
-  // Верхняя граница
-  mvprintw(top, left, "╔");
-  for (int i = 1; i < box_width - 1; i++) {
-    mvprintw(top, left + i, "═");
-  }
-  mvprintw(top, left + box_width - 1, "╗");
-
-  // Боковые границы
-  for (int i = 1; i < box_height - 1; i++) {
-    mvprintw(top + i, left, "║");
-    for (int j = 1; j < box_width - 1; j++) {
-      mvprintw(top + i, left + j, " ");
-    }
-    mvprintw(top + i, left + box_width - 1, "║");
-  }
-
-  // Нижняя граница
-  mvprintw(top + box_height - 1, left, "╚");
-  for (int i = 1; i < box_width - 1; i++) {
-    mvprintw(top + box_height - 1, left + i, "═");
-  }
-  mvprintw(top + box_height - 1, left + box_width - 1, "╝");
-
-  // Заголовок
-  mvprintw(top - 1, left, "NEXT:");
-}
-
-void draw_stats_box(int score, int elapsed_seconds) {
-  int top = 8;                // ниже окна следующей фигуры
-  int left = 10 + WIDTH + 5;  // смещение от игрового поля
-
-  int box_width = 14;
-  int box_height = 5;
-
-  // Верхняя граница
-  mvprintw(top, left, "╔");
-  for (int i = 1; i < box_width; i++) {
-    mvprintw(top, left + i, "═");
-  }
-  mvprintw(top, left + box_width, "╗");
-
-  // Боковые границы + внутренняя часть
-  for (int i = 1; i < box_height - 1; i++) {
-    mvprintw(top + i, left, "║");
-    for (int j = 1; j < box_width; j++) {
-      mvprintw(top + i, left + j, " ");
-    }
-    mvprintw(top + i, left + box_width, "║");
-  }
-
-  // Нижняя граница
-  mvprintw(top + box_height - 1, left, "╚");
-  for (int i = 1; i < box_width; i++) {
-    mvprintw(top + box_height - 1, left + i, "═");
-  }
-  mvprintw(top + box_height - 1, left + box_width, "╝");
-
-  // Вывод счёта и времени
-  int minutes = elapsed_seconds / 60;
-  int seconds = elapsed_seconds % 60;
-
-  mvprintw(top + 1, left + 2, "SCORE: %d", score);
-  mvprintw(top + 2, left + 2, "TIME: %02d:%02d", minutes, seconds);
-}
-
 int take_offset(int matrix[4][4]) {
-  int offset = 0;
+  int offset = -1;
   for (int i = 0; i < 4; i++) {
     for (int j = 0; j < 4; j++) {
       if (matrix[i][j]) {
@@ -249,9 +129,9 @@ int can_move_down(int field[HEIGHT][WIDTH], Tetromino shape, int X, int Y) {
   for (int i = 0; i < 4; i++) {
     for (int j = 0; j < 4; j++) {
       if (shape.matrix[i][j]) {
-        int field_y = Y + i - take_offset(shape.matrix) - 1;
+        int field_y = Y + i - take_offset(shape.matrix);
         int field_x = X + j - 11;
-        if (Y > HEIGHT || (field_y >= 0 && field[field_y][field_x])) {
+        if (Y >= HEIGHT || (field_y >= 0 && field[field_y][field_x])) {
           flag = 0;
         }
       }
@@ -460,8 +340,21 @@ int game_over(int field[HEIGHT][WIDTH]) {
   return game_over;
 }
 
+void handle_signal(Game *game, Signal sig) {
+  switch (game->state) {
+          case START:
+          mvprintw(2, 49, "                   ");
+          case PAUSED:
+              if (sig == SIG_START) {
+                  game->state = MOVING;
+              } else {
+                  pause_game();
+              }
+              break;
+  }
+}
 void game() {
-  pause_game(1);
+  pause_game();
   Tetromino shape;
   for (int i = 0; i < 4; i++) {
     for (int j = 0; j < 4; j++) {
@@ -479,10 +372,16 @@ void game() {
   int X = 14;
   int Y = 1;
   int Y_before = Y;
+  int level = 1;
+  int speed = 600;
 
   while (game_over(field)) {
+    if (level != 10) {
+      level = score / 600 + 1;
+      speed = 660 - level * 60;
+    }
     int elapsed = (int)(time(NULL) - start_time);
-    draw_stats_box(score, elapsed);
+    draw_stats_box(score, elapsed, level);
     print_field(field);
     if (Y != 1 && Y_before != Y) {
       clean_tetremino(shape, X, Y - 1);
@@ -499,14 +398,18 @@ void game() {
         turn_right(field, &shape, &X, &Y);
       if (game_key == KEY_LEFT) move_left(field, shape, &X, Y);
       if (game_key == KEY_RIGHT) move_right(field, shape, &X, Y);
-      if (game_key == KEY_DOWN) Y++;  // hard_drop(field, shape, X, &Y);
+      if (game_key == KEY_DOWN) hard_drop(field, shape, X, &Y);
     }
 
-    if (!can_move_down(field, shape, X, Y)) {
-      lock_shape(field, shape, X, Y - 1);
+    if (can_move_down(field, shape, X, Y)) {
+      Y++;
+      napms(speed);
+    } else {
+      lock_shape(field, shape, X, Y);
       Y = 1;
       X = 14;
       take_random_shape(&shape);
+      napms(speed / 2);
     }
     switch (destroy_lines(field)) {
       case 1:
@@ -522,7 +425,6 @@ void game() {
         score += 1500;
         break;
     }
-    napms(1);
   }
   clear();
   mvprintw(10, 25, "GAME OVER");
@@ -531,19 +433,9 @@ void game() {
 }
 
 int main(void) {
-  srand(time(NULL));      // Значения для rand
-  setlocale(LC_ALL, "");  // Чтобы символы Unicode отображались корректно
-  initscr();              // Инициализация ncurses
   // raw(); // Отключает ctr+z а так что символы считывает без задержки
-  rand();  // Просто первое рандомное значение, чтобы оно не было всегда
-           // одинаковым
 
-  cbreak();
-  keypad(stdscr, TRUE);   // Поддержка f клавиш и стрелок
-  noecho();               // Ввод с клавиатуры не отображается на экране
-  curs_set(FALSE);        // Скрываем курсор
-  nodelay(stdscr, TRUE);  // Чтобы getch() не останавливал выполнение программы
-
+  WIN_INIT(50);
   print_rectangle();
   draw_next_box();
   refresh();
