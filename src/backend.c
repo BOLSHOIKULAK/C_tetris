@@ -26,7 +26,7 @@ Tetromino get_next_Tetromino(Tetromino shape) {
   Tetromino next_shape;
   for (int y = 0; y < 4; y++) {
     for (int x = 0; x < 4; x++) {
-      next_shape.matrix[y][x] = tmp[shape.next_figure][y][x];
+      next_shape.matrix[y][x] = tmp[shape.index_next_figure][y][x];
     }
   }
   return next_shape;
@@ -34,10 +34,10 @@ Tetromino get_next_Tetromino(Tetromino shape) {
 
 void take_random_shape(Tetromino *shape) {
 
-  shape->index = shape->next_figure;
-  shape->next_figure = rand() % 7;
-  if (shape->next_figure == shape->index) {
-    shape->next_figure = rand() % 7;
+  shape->index = shape->index_next_figure;
+  shape->index_next_figure = rand() % 7;
+  if (shape->index_next_figure == shape->index) {
+    shape->index_next_figure = rand() % 7;
   }
 
   for (int y = 0; y < 4; y++) {
@@ -162,3 +162,32 @@ void hard_drop(GameInfo_t game, Tetromino shape, int X, int *Y) {
   }
 }
 
+void falling_lines(GameInfo_t *game, int line) {
+  for (int i = line; i > 0; i--) {
+    for (int x = 0; x < WIDTH; x++) {
+      if (game->field[i - 1][x]) {
+        game->field[i][x] = game->field[i - 1][x];
+        game->field[i - 1][x] = 0;
+      }
+    }
+  }
+}
+
+int destroy_lines(GameInfo_t *game) {
+  int lines = 0;
+  for (int i = HEIGHT - 1; i >= 0; i--) {
+    for (int j = 0; j < WIDTH; j++) {
+      if (!game->field[i][j])
+        break;
+      else if (j == WIDTH - 1) {
+        lines++;
+        for (int x = 0; x < WIDTH; x++) {
+          game->field[i][x] = 0;
+        }
+        falling_lines(game, i);
+        i++;
+      }
+    }
+  }
+  return lines;
+}

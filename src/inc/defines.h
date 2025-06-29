@@ -16,6 +16,7 @@
     noecho();\
     curs_set(0);\
     keypad(stdscr, TRUE);\
+    nodelay(stdscr, TRUE);\
     timeout(ms);\
   }
 // srand(time(NULL)) - Значения для rand

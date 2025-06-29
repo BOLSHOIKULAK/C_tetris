@@ -29,4 +29,8 @@ void hard_drop(GameInfo_t game, Tetromino shape, int X, int *Y);
 
 int destroy_lines(GameInfo_t *game);
 
+void falling_lines(GameInfo_t *game, int line);
+
+int destroy_lines(GameInfo_t *game);
+
 #endif

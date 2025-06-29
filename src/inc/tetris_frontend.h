@@ -8,7 +8,7 @@
 
 void print_rectangle();
 
-void pause_game();
+void pause_game(int status);
 
 void draw_next_box();
 
@@ -26,6 +26,9 @@ void move_left(GameInfo_t game, Tetromino shape, int *X, int Y);
 
 void turn_right(GameInfo_t game, Tetromino *shape, int *X, int *Y);
 
-void turn_left(GameInfo_t game, Tetromino *shape, int *X, int *Y);
+// void turn_left(GameInfo_t game, Tetromino *shape, int *X, int *Y);
+
+void print_field_again(GameInfo_t game);
+void print_destroied_lines(GameInfo_t game);
 
 #endif

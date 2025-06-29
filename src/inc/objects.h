@@ -6,7 +6,7 @@ typedef struct {
   int x;
   int y;
   int index;
-  int next_figure;
+  int index_next_figure;
 } Tetromino;
 
 #endif
