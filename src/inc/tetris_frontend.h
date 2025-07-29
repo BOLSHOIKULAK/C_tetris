@@ -20,15 +20,18 @@ void clean_tetromino(Tetromino shape, int X, int Y);
 
 void print_next_generation(Tetromino shape);
 
-void move_right(GameInfo_t game, Tetromino shape, int *X, int Y);
+void move_right(Game game, int *X, int Y);
 
-void move_left(GameInfo_t game, Tetromino shape, int *X, int Y);
+void move_left(Game game, int *X, int Y);
 
-void turn_right(GameInfo_t game, Tetromino *shape, int *X, int *Y);
+void turn_right(Game game, int *X, int *Y);
 
 // void turn_left(GameInfo_t game, Tetromino *shape, int *X, int *Y);
 
-void print_field_again(GameInfo_t game);
-void print_destroied_lines(GameInfo_t game);
+void print_field_again(Game game);
+
+void print_destroied_lines(Game game);
+
+void print_field(GameInfo_t game);
 
 #endif

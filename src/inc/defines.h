@@ -16,7 +16,6 @@
     noecho();\
     curs_set(0);\
     keypad(stdscr, TRUE);\
-    nodelay(stdscr, TRUE);\
     timeout(ms);\
   }
 // srand(time(NULL)) - Значения для rand
@@ -31,6 +30,12 @@
 #define WIDTH 10
 #define HEIGHT 20
 
+#define EXIT 0
+#define PLAY 1
+#define PAUSE 2
+
+#define initial_X 14
+#define initial_Y 1
 #define FIELD_X_OFFSET 11  // поле начинается с X = 11 (0 индекс = 11 на экране)
 #define FIELD_Y_OFFSET 1   // поле начинается с Y = 1  (0 индекс = 1 на экране)
 
