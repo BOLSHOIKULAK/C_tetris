@@ -3,7 +3,7 @@
 #include "inc/tetris_backend.h"
 #include "inc/tetris_frontend.h"
 
-void game () {
+void game() {
   GameInfo_t game;
   time_t start_time = time(NULL);
   while (true) {
@@ -12,32 +12,18 @@ void game () {
     // if (game.pause == EXIT) {
     //   break;
     // }
-    get_key(getch());
-    //print_field(game);
+    print_field(game);
     draw_stats_box(game, elapsed);
 
-  // if (game.field) {
-  //   if (game.field[0]) free(game.field[0]);
-  //   free(game.field);
-  // }
-  // if (game.next) {
-  //   free(game.next);
-  // }
+    // if (game.field) {
+    //   if (game.field[0]) free(game.field[0]);
+    //   free(game.field);
+    // }
+    // if (game.next) {
+    //   free(game.next);
+    // }
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // void game() {
 //   Tetromino shape;
@@ -55,7 +41,7 @@ void game () {
 //   action = Start;
 
 //   time_t start_time = time(NULL);
-  
+
 //   stats_init(&game, &shape);
 //   take_random_shape(&shape);
 
@@ -170,10 +156,10 @@ void game () {
 //     if (game_key != ERR) {
 //       if (game_key == 'x') break;
 //       if (game_key == 'p') pause_game(0);
-//       if (game_key == 'e' && shape.index != 3) turn_right(game, &shape, &X, &Y);
-//       if (game_key == KEY_LEFT) move_left(game, shape, &X, Y);
-//       if (game_key == KEY_RIGHT) move_right(game, shape, &X, Y);
-//       if (game_key == KEY_DOWN) {
+//       if (game_key == 'e' && shape.index != 3) turn_right(game, &shape, &X,
+//       &Y); if (game_key == KEY_LEFT) move_left(game, shape, &X, Y); if
+//       (game_key == KEY_RIGHT) move_right(game, shape, &X, Y); if (game_key ==
+//       KEY_DOWN) {
 //         clean_tetromino(shape, X, Y);
 //         hard_drop(game, shape, X, &Y);
 //         print_tetromino(shape, X, Y);
@@ -217,7 +203,6 @@ void game () {
 // }
 
 int main(void) {
-
   WIN_INIT(50);
   print_rectangle();
   draw_next_box();

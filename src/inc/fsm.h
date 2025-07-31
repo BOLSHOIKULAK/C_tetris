@@ -42,6 +42,7 @@ typedef struct {
   int center_y;
   int index;
   int index_next_figure;
+  bool turn;
 } Tetromino;
 
 typedef struct {
@@ -62,4 +63,9 @@ typedef struct {
 void userInput(UserAction_t action, bool hold);
 GameInfo_t updateCurrentState();
 
+void move_state(Game *game);
+
+void attach_state(Game *game);
+
+void shift_state(Game *game);
 #endif

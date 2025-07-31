@@ -21,7 +21,9 @@ int can_move_down(Game game, int X, int Y);
 
 void lock_shape(Game *game, int X, int Y);
 
-int can_turn(Game game, int *X, int *Y);
+int can_turn(Game game, int tmp[4][4],int *X, int *Y);
+
+void rebound(Game game, int tmp[4][4],int *X, int *Y);
 
 void copy_shape(Tetromino *copy, int paste[4][4]);
 

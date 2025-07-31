@@ -26,7 +26,7 @@ void move_left(Game game, int *X, int Y);
 
 void turn_right(Game game, int *X, int *Y);
 
-// void turn_left(GameInfo_t game, Tetromino *shape, int *X, int *Y);
+//void turn_left(GameInfo_t game, Tetromino *shape, int *X, int *Y);
 
 void print_field_again(Game game);
 

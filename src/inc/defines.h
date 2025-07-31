@@ -14,6 +14,7 @@
     setlocale(LC_ALL, "");\
     initscr();\
     noecho();\
+    nodelay(stdscr, TRUE);\
     curs_set(0);\
     keypad(stdscr, TRUE);\
     timeout(ms);\

@@ -1,30 +1,15 @@
 #include "inc/tetris_backend.h"
 
-
-
-int take_offset(int matrix[4][4]) {
-  int offset = -1;
-  for (int i = 0; i < 4; i++) {
-    for (int j = 0; j < 4; j++) {
-      if (matrix[i][j]) {
-        offset = i;
-      }
-    }
-  }
-  return offset;
-  // Ищет последнюю строку не нулевую строку
-  // Нужен чтобы блоки не застрявали в поле и отрисовывались нормально в начале
-}
-
 Tetromino get_next_Tetromino(Tetromino shape) {
   Tetromino next_shape;
-  static int tmp[7][4][4] = {{{0, 0, 0, 0}, {1, 1, 1, 1}, {0, 0, 0, 0}, {0, 0, 0, 0}},
-                      {{0, 0, 1, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
-                      {{0, 1, 1, 0}, {1, 1, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
-                      {{0, 0, 0, 0}, {0, 1, 1, 0}, {0, 1, 1, 0}, {0, 0, 0, 0}},
-                      {{1, 0, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
-                      {{1, 1, 0, 0}, {0, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
-                      {{0, 1, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
+  static int tmp[7][4][4] = {
+      {{0, 0, 0, 0}, {1, 1, 1, 1}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{0, 0, 1, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{0, 1, 1, 0}, {1, 1, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{0, 1, 1, 0}, {0, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{1, 0, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{1, 1, 0, 0}, {0, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{0, 1, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
   for (int y = 0; y < 4; y++) {
     for (int x = 0; x < 4; x++) {
       next_shape.matrix[y][x] = tmp[shape.index_next_figure][y][x];
@@ -36,15 +21,15 @@ Tetromino get_next_Tetromino(Tetromino shape) {
 }
 
 void take_random_shape(Tetromino *shape) {
-  static int tmp[7][4][4] = {{{0, 0, 0, 0}, {1, 1, 1, 1}, {0, 0, 0, 0}, {0, 0, 0, 0}},
-                      {{0, 0, 1, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
-                      {{0, 1, 1, 0}, {1, 1, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
-                      {{0, 0, 0, 0}, {0, 1, 1, 0}, {0, 1, 1, 0}, {0, 0, 0, 0}},
-                      {{1, 0, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
-                      {{1, 1, 0, 0}, {0, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
-                      {{0, 1, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
+  static int tmp[7][4][4] = {
+      {{0, 0, 0, 0}, {1, 1, 1, 1}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{0, 0, 1, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{0, 1, 1, 0}, {1, 1, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{0, 1, 1, 0}, {0, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{1, 0, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{1, 1, 0, 0}, {0, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+      {{0, 1, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
 
-  
   shape->index = shape->index_next_figure;
   shape->index_next_figure = rand() % 7;
 
@@ -66,7 +51,7 @@ int can_move_right(Game game, int *X, int Y) {
   for (int i = 0; i < 4 && flag; i++) {
     for (int j = 0; j < 4 && flag; j++) {
       if (game.shape->matrix[i][j]) {
-        int field_y = Y + i - take_offset(game.shape->matrix) - FIELD_Y_OFFSET;
+        int field_y = Y + i - FIELD_Y_OFFSET;
         int field_x = *X + j - FIELD_X_OFFSET;
         if (field_x >= WIDTH - 1 || game.field[field_y][field_x + 1]) {
           flag = 0;
@@ -82,7 +67,7 @@ int can_move_left(Game game, int *X, int Y) {
   for (int i = 0; i < 4 && flag; i++) {
     for (int j = 0; j < 4 && flag; j++) {
       if (game.shape->matrix[i][j]) {
-        int field_y = Y + i - take_offset(game.shape->matrix) - FIELD_Y_OFFSET;
+        int field_y = Y + i - FIELD_Y_OFFSET;
         int field_x = *X + j - FIELD_X_OFFSET;
         if (field_x <= 0 || game.field[field_y][field_x - 1]) {
           flag = 0;
@@ -98,9 +83,10 @@ int can_move_down(Game game, int X, int Y) {
   for (int i = 0; i < 4 && flag; i++) {
     for (int j = 0; j < 4 && flag; j++) {
       if (game.shape->matrix[i][j]) {
-        int field_y = Y + i - take_offset(game.shape->matrix);
+        int field_y = Y + i - FIELD_Y_OFFSET;
         int field_x = X + j - FIELD_X_OFFSET;
-        if (Y >= HEIGHT || (field_y >= 0 && game.field[field_y][field_x])) {
+        if (field_y == HEIGHT - 1 ||
+            (field_y >= 0 && game.field[field_y + 1][field_x])) {
           flag = 0;
         }
       }
@@ -109,13 +95,13 @@ int can_move_down(Game game, int X, int Y) {
   return flag;
 }
 
-void lock_shape(Game *game,  int X, int Y) {
+void lock_shape(Game *game, int X, int Y) {
   for (int i = 0; i < 4; i++) {
     for (int j = 0; j < 4; j++) {
-      int field_y = Y + i - take_offset(game->shape->matrix) - FIELD_Y_OFFSET;
+      int field_y = Y + i - FIELD_Y_OFFSET;
       int field_x = X + j - FIELD_X_OFFSET;
-      if (game->shape->matrix[i][j] && field_y >= 0 && field_y < 20 && field_x >= 0 &&
-          field_x < 10) {
+      if (game->shape->matrix[i][j] && field_y >= 0 && field_y < 20 &&
+          field_x >= 0 && field_x < 10) {
         game->field[field_y][field_x] = game->shape->matrix[i][j];
       }
     }
@@ -130,16 +116,14 @@ void copy_shape(Tetromino *copy, int paste[4][4]) {
   }
 }
 
-int can_turn(Game game, int *X, int *Y) {
-  int offset = take_offset(game.shape->matrix);
+int can_turn(Game game, int tmp[4][4], int *X, int *Y) {
   int flag = 1;
-
   for (int i = 0; i < 4 && flag; i++) {
     for (int j = 0; j < 4 && flag; j++) {
-      if (game.shape->matrix[i][j]) {
-        int field_y = *Y + i - offset - FIELD_Y_OFFSET;
+      if (tmp[i][j]) {
+        int field_y = *Y + i - FIELD_Y_OFFSET;
         int field_x = *X + j - FIELD_X_OFFSET;
-        if (field_y >= HEIGHT || field_x >= WIDTH || field_x < 0 || 
+        if (field_y >= HEIGHT ||
             (field_y >= 0 && game.field[field_y][field_x])) {
           flag = 0;
         }
@@ -148,23 +132,33 @@ int can_turn(Game game, int *X, int *Y) {
   }
 
   if (flag) {
-    for (int i = 0; i < 4; i++) {
-      for (int j = 0; j < 4; j++) {
-        if (game.shape->matrix[i][j]) {
-          int field_y = *Y + i - offset - FIELD_Y_OFFSET;
-          int field_x = *X + j - FIELD_X_OFFSET;
-          if (field_x >= WIDTH) *X -= (field_x - WIDTH + 1);
-          if (field_x < 0) *X += -field_x; //FIIIIIX
-          while (field_y < 0) {
-            (*Y)++;
-            field_y = *Y + i - offset - FIELD_Y_OFFSET;
-          }
+    rebound(game, tmp, X, Y);
+  }
+
+  return flag;
+}
+
+void rebound(Game game, int tmp[4][4], int *X, int *Y) {
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 4; j++) {
+      if (tmp[i][j]) {
+        int field_y = *Y + i - FIELD_Y_OFFSET;
+        int field_x = *X + j - FIELD_X_OFFSET;
+        while (field_x >= WIDTH) {
+          (*X)--;
+          field_x = *X + j - FIELD_X_OFFSET;
+        }
+        while (field_x < 0) {
+          (*X)++;
+          field_x = *X + j - FIELD_X_OFFSET;
+        }
+        while (field_y < 0) {
+          (*Y)++;
+          field_y = *Y + i - FIELD_Y_OFFSET;
         }
       }
     }
   }
-
-  return flag;
 }
 
 void hard_drop(Game game, int X, int *Y) {
