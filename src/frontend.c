@@ -1,20 +1,13 @@
 #include "inc/tetris_backend.h"
 #include "inc/tetris_frontend.h"
 
-void pause_game(int status) {
-  int key = getch();
-  while (key != 'f') {
-    if (status == 1)
-      mvprintw(10, 50, "press f to start");
-    else
-      mvprintw(10, 50, "press f to continue");
-    napms(500);
-    mvprintw(2, 49, "                   ");
-    refresh();
-  }
-  mvprintw(2, 49, "                   ");
+void pause_game() {
+  clear();
+  napms(100);
+  mvprintw(3, 20, "PAUSE");
+  mvprintw(5, 15, "PRESS X TO CONTINUE");
   refresh();
-  key = getch();
+  napms(100);
 }
 
 void print_rectangle() {

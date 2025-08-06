@@ -19,7 +19,9 @@ void TakeNewGameState(Game *game) {
       break;
     case STATE_MOVE:
       get_key(getch());
+      pause_state(game);
       move_state(game);
+      refresh();
       break;
     case STATE_SHIFTING:
       shift_state(game);
@@ -28,21 +30,41 @@ void TakeNewGameState(Game *game) {
       attach_state(game);
       break;
     case STATE_GAMEOVER:
-      if (End_game(*game)) game->pause = 0;
+      game->pause = EXIT;
       break;
     default:
       break;
   }
 }
 
+void pause_state(Game *game) {
+        if (game->pause == PAUSE) {        
+        if (game->action == Start) {
+          game->pause = PLAY;
+          clear();
+          draw_next_box();
+          print_rectangle();
+          print_field_again(*game);
+          print_next_generation(*game->shape);
+          game->state = STATE_SHIFTING;
+        } else {
+          pause_game();
+        }
+      }
+}
+
 void shift_state(Game *game) {
   if (can_move_down(*game, game->shape->x, game->shape->y)) {
-    // clean_tetromino(*game->shape, game->shape->x, game->shape->y);
-    // game->shape->y++;
-    // print_tetromino(*game->shape, game->shape->x, game->shape->y);
+    clean_tetromino(*game->shape, game->shape->x, game->shape->y);
+    game->shape->y++;
+    print_tetromino(*game->shape, game->shape->x, game->shape->y);
     game->state = STATE_MOVE;
   } else {
-    game->state = STATE_ATTACHING;
+    if (End_game(*game)) {
+      game->state = STATE_GAMEOVER;
+      TakeNewGameState(game);
+    }
+    else game->state = STATE_ATTACHING;
   }
   refresh();
 }
@@ -52,9 +74,26 @@ void attach_state(Game *game) {
   game->shape->x = initial_X;
   game->shape->y = initial_Y;
   print_next_generation(*game->shape);
-  take_random_shape(game->shape);
+  take_random_shape(game);
   print_destroied_lines(*game);
-  destroy_lines(game);
+  int lines = destroy_lines(game);
+  switch (lines) {
+    case 1:
+      game->score += 100;
+      break;
+    case 2:
+      game->score += 300;
+      break;
+    case 3:
+      game->score += 700;
+      break;
+    case 4:
+      game->score += 1500;
+      break;
+    default:
+      game->score += 0;
+      break;
+  }
   print_field_again(*game);
   game->state = STATE_SPAWN;
   refresh();
@@ -65,7 +104,7 @@ void move_state(Game *game) {
     switch (game->action) {
       case Action:
         turn_right(*game, &game->shape->x, &game->shape->y);
-        break;
+ break;
       case Left:
         move_left(*game, &game->shape->x, game->shape->y);
         break;
@@ -73,17 +112,22 @@ void move_state(Game *game) {
         move_right(*game, &game->shape->x, game->shape->y);
         break;
       case Down:
-        clean_tetromino(*game->shape, game->shape->x, game->shape->y);
-        game->shape->y++;
-        print_tetromino(*game->shape, game->shape->x, game->shape->y);
-        // hard_drop(*game, game->shape->x, &game->shape->y);
+        hard_drop(*game, game->shape->x, &game->shape->y);
         refresh();
         break;
+      case Start:
+        if (game->pause == PAUSE) {
+          game->pause = PLAY;
+          TakeNewGameState(game);
+        }
+        break;
       case Pause:
-        game->pause = 2;
+        game->pause = PAUSE;
+        game->newAction = false;
+        TakeNewGameState(game);
+        break;
       case Terminate:
         game->state = STATE_GAMEOVER;
-        game->pause = 0;
         TakeNewGameState(game);
         break;
       default:
@@ -91,7 +135,14 @@ void move_state(Game *game) {
     }
   }
   game->newAction = false;
-  game->state = STATE_SHIFTING;
+  unsigned long long now = current_millis();
+  unsigned long long elapse = now - game->time;
+  unsigned long long lvlSpeed = game->speed;
+
+  if (game->pause == PLAY && elapse >= lvlSpeed) {
+    game->state = STATE_SHIFTING;
+    game->time = now;
+  }
 }
 
 void free_stats(Game *game) {
@@ -109,13 +160,17 @@ Game *getGameState() {
 
 void userInput(UserAction_t action, bool hold) {
   Game *game = getGameState();
-  if (action == Start && game->state == STATE_MOVE) {
-    game->pause = 1;
-  }
-  if (action != -1) {
+  (void)hold;
+  if (game->newAction == false) {
     game->newAction = true;
     game->action = action;
   }
+}
+
+unsigned long long current_millis() {
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    return (long long)(tv.tv_sec) * 1000 + (tv.tv_usec / 1000);
 }
 
 GameInfo_t updateCurrentState() {
@@ -133,8 +188,11 @@ GameInfo_t updateCurrentState() {
   if (game->state != STATE_GAMEOVER) {
     TakeNewGameState(game);
   }
+  game->level = (int)(game->score / 600) + 1;
 
+  game_info.level = game->level;
   game_info.field = game->field;
+  game_info.next = game->next;
   game_info.score = game->score;
   game_info.high_score = game->high_score;
   game_info.pause = game->pause;

@@ -8,7 +8,7 @@
 
 void print_rectangle();
 
-void pause_game(int status);
+void pause_game();
 
 void draw_next_box();
 

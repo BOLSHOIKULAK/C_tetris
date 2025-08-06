@@ -20,7 +20,7 @@ Tetromino get_next_Tetromino(Tetromino shape) {
   return next_shape;
 }
 
-void take_random_shape(Tetromino *shape) {
+void take_random_shape(Game *game) {
   static int tmp[7][4][4] = {
       {{0, 0, 0, 0}, {1, 1, 1, 1}, {0, 0, 0, 0}, {0, 0, 0, 0}},
       {{0, 0, 1, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
@@ -30,20 +30,27 @@ void take_random_shape(Tetromino *shape) {
       {{1, 1, 0, 0}, {0, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
       {{0, 1, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}};
 
-  shape->index = shape->index_next_figure;
-  shape->index_next_figure = rand() % 7;
+  game->shape->index = game->shape->index_next_figure;
+  game->shape->index_next_figure = rand() % 7;
 
-  if (shape->index_next_figure == shape->index) {
-    shape->index_next_figure = rand() % 7;
+  if (game->shape->index_next_figure == game->shape->index) {
+    game->shape->index_next_figure = rand() % 7;
   }
 
   for (int y = 0; y < 4; y++) {
     for (int x = 0; x < 4; x++) {
-      shape->matrix[y][x] = tmp[shape->index][y][x];
+      game->shape->matrix[y][x] = tmp[game->shape->index][y][x];
     }
   }
-  shape->center_x = 1;
-  shape->center_y = 1;
+
+  for (int y = 0; y < 4; y++) {
+    for (int x = 0; x < 4; x++) {
+      game->next[y][x] = tmp[game->shape->index_next_figure][y][x];
+    }
+  }
+
+  game->shape->center_x = 1;
+  game->shape->center_y = 1;
 }
 
 int can_move_right(Game game, int *X, int Y) {
@@ -118,6 +125,7 @@ void copy_shape(Tetromino *copy, int paste[4][4]) {
 
 int can_turn(Game game, int tmp[4][4], int *X, int *Y) {
   int flag = 1;
+  if (game.shape->index == 3) flag = 0;
   for (int i = 0; i < 4 && flag; i++) {
     for (int j = 0; j < 4 && flag; j++) {
       if (tmp[i][j]) {
@@ -132,13 +140,13 @@ int can_turn(Game game, int tmp[4][4], int *X, int *Y) {
   }
 
   if (flag) {
-    rebound(game, tmp, X, Y);
+    rebound(tmp, X, Y);
   }
 
   return flag;
 }
 
-void rebound(Game game, int tmp[4][4], int *X, int *Y) {
+void rebound(int tmp[4][4], int *X, int *Y) {
   for (int i = 0; i < 4; i++) {
     for (int j = 0; j < 4; j++) {
       if (tmp[i][j]) {
@@ -198,8 +206,8 @@ int destroy_lines(Game *game) {
 }
 
 int End_game(Game game) {
-  int game_over = 1;
-  if (game.field[0][WIDTH / 2]) game_over = 0;
+  int game_over = 0;
+  if (game.field[0][WIDTH / 2]) game_over = 1;
   return game_over;
 }
 
@@ -214,24 +222,34 @@ int End_game(Game game) {
 void stats_init(Game *game) {
   game->state = STATE_START;
   game->level = 1;
-  game->speed = 0;
+  game->speed = 800;
   game->score = 0;
   game->high_score = 0;
+  game->pause = 1;
+  game->time = current_millis();
+
   game->field = calloc(HEIGHT, sizeof(int *));
   for (int i = 0; i < HEIGHT; i++) {
     game->field[i] = calloc(WIDTH, sizeof(int));
   }
+
+  game->next = calloc(4, sizeof(int *));
+  for (int i = 0; i < 4; i++) {
+    game->next[i] = calloc(4, sizeof(int));
+  }
+
   game->state = STATE_START;
   game->newAction = false;
+
   game->shape = malloc(sizeof(Tetromino));
   game->shape->index_next_figure = rand() % 7;
-  take_random_shape(game->shape);
+  take_random_shape(game);
+
   game->shape->x = initial_X;
   game->shape->y = initial_Y;
 }
 void get_key(int key) {
   UserAction_t action;
-
   switch (key) {
     case KEY_LEFT:
       action = Left;
@@ -255,6 +273,7 @@ void get_key(int key) {
       action = Start;
       break;
     default:
+      action = Up;
       break;
   }
   userInput(action, false);

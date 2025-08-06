@@ -31,6 +31,7 @@ typedef enum {
   STATE_MOVE,
   STATE_SHIFTING,
   STATE_ATTACHING,
+  STATE_PAUSE,
   STATE_GAMEOVER
 } GameState;
 
@@ -47,6 +48,8 @@ typedef struct {
 
 typedef struct {
   int **field;
+  int **next;
+  unsigned long long time;
   Tetromino *shape;
   GameState state;
   UserAction_t action;
@@ -68,4 +71,6 @@ void move_state(Game *game);
 void attach_state(Game *game);
 
 void shift_state(Game *game);
+unsigned long long current_millis();
+void pause_state(Game *game);
 #endif

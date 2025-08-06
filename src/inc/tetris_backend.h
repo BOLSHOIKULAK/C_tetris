@@ -11,7 +11,7 @@ void print_tetromino(Tetromino shape, int X, int Y);
 
 Tetromino get_next_Tetromino(Tetromino shape);
 
-void take_random_shape(Tetromino *shape);
+void take_random_shape(Game *game);
 
 int can_move_right(Game game, int *X, int Y);
 
@@ -23,7 +23,7 @@ void lock_shape(Game *game, int X, int Y);
 
 int can_turn(Game game, int tmp[4][4],int *X, int *Y);
 
-void rebound(Game game, int tmp[4][4],int *X, int *Y);
+void rebound(int tmp[4][4],int *X, int *Y);
 
 void copy_shape(Tetromino *copy, int paste[4][4]);
 
