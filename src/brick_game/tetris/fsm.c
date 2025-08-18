@@ -1,9 +1,24 @@
-#include "inc/fsm.h"
+#include "fsm.h"
 
-#include "inc/tetris_backend.h"
-#include "inc/tetris_frontend.h"
+#include "../../gui/cli/tetris_frontend.h"
+#include "tetris_backend.h"
 
-void TakeNewGameState(Game *game) {
+static void pause_state(Game *game) {
+  if (game->pause == PAUSE) {
+    if (game->action == Start) {
+      game->pause = PLAY;
+      clear();
+      draw_next_box();
+      print_rectangle();
+      print_field_again(*game);
+      print_next_generation(*game->shape);
+      game->state = STATE_SHIFTING;
+    } else {
+      pause_game();
+    }
+  }
+}
+static void TakeNewGameState(Game *game) {
   switch (game->state) {
     case STATE_START:
       game->state = STATE_SPAWN;
@@ -36,23 +51,6 @@ void TakeNewGameState(Game *game) {
       break;
   }
 }
-
-void pause_state(Game *game) {
-        if (game->pause == PAUSE) {        
-        if (game->action == Start) {
-          game->pause = PLAY;
-          clear();
-          draw_next_box();
-          print_rectangle();
-          print_field_again(*game);
-          print_next_generation(*game->shape);
-          game->state = STATE_SHIFTING;
-        } else {
-          pause_game();
-        }
-      }
-}
-
 void shift_state(Game *game) {
   if (can_move_down(*game, game->shape->x, game->shape->y)) {
     clean_tetromino(*game->shape, game->shape->x, game->shape->y);
@@ -63,8 +61,8 @@ void shift_state(Game *game) {
     if (End_game(*game)) {
       game->state = STATE_GAMEOVER;
       TakeNewGameState(game);
-    }
-    else game->state = STATE_ATTACHING;
+    } else
+      game->state = STATE_ATTACHING;
   }
   refresh();
 }
@@ -103,8 +101,8 @@ void move_state(Game *game) {
   if (game->newAction) {
     switch (game->action) {
       case Action:
-        turn_right(*game, &game->shape->x, &game->shape->y);
- break;
+        turn_right(*game, game->shape->x, game->shape->y);
+        break;
       case Left:
         move_left(*game, &game->shape->x, game->shape->y);
         break;
@@ -112,7 +110,9 @@ void move_state(Game *game) {
         move_right(*game, &game->shape->x, game->shape->y);
         break;
       case Down:
+        clean_tetromino(*game->shape, game->shape->x, game->shape->y);
         hard_drop(*game, game->shape->x, &game->shape->y);
+        print_tetromino(*game->shape, game->shape->x, game->shape->y);
         refresh();
         break;
       case Start:
@@ -145,15 +145,7 @@ void move_state(Game *game) {
   }
 }
 
-void free_stats(Game *game) {
-  for (int i = 0; i < HEIGHT; i++) {
-    free(game->field[i]);
-  }
-  free(game->field);
-  free(game->shape);
-}
-
-Game *getGameState() {
+static Game *getGameState() {
   static Game game;
   return &game;
 }
@@ -168,9 +160,9 @@ void userInput(UserAction_t action, bool hold) {
 }
 
 unsigned long long current_millis() {
-    struct timeval tv;
-    gettimeofday(&tv, NULL);
-    return (long long)(tv.tv_sec) * 1000 + (tv.tv_usec / 1000);
+  struct timeval tv;
+  gettimeofday(&tv, NULL);
+  return (long long)(tv.tv_sec) * 1000 + (tv.tv_usec / 1000);
 }
 
 GameInfo_t updateCurrentState() {
@@ -179,6 +171,7 @@ GameInfo_t updateCurrentState() {
 
   if (game->state == STATE_GAMEOVER) {
     game_info.pause = EXIT;
+    free_field(game);
   } else if (game->field == NULL) {
     print_rectangle();
     draw_next_box();
@@ -188,13 +181,24 @@ GameInfo_t updateCurrentState() {
   if (game->state != STATE_GAMEOVER) {
     TakeNewGameState(game);
   }
-  game->level = (int)(game->score / 600) + 1;
 
-  game_info.level = game->level;
-  game_info.field = game->field;
-  game_info.next = game->next;
+  if (game->level != MAX_LEVEL) game->level = (int)(game->score / 600) + 1;
+  game->speed = 800 - (int)(game->level * 75);
+
+  if (game->score > game->high_score) {
+    game->high_score = game->score;
+    saveMaxScore(game->high_score);
+  }
+
   game_info.score = game->score;
   game_info.high_score = game->high_score;
+
+  game_info.level = game->level;
+
+  game_info.field = game->field;
+
+  game_info.next = game->next;
+
   game_info.pause = game->pause;
   game_info.speed = game->speed;
 

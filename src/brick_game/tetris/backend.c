@@ -1,7 +1,7 @@
-#include "inc/tetris_backend.h"
+#include "tetris_backend.h"
 
 Tetromino get_next_Tetromino(Tetromino shape) {
-  Tetromino next_shape;
+  Tetromino next_shape = {0};
   static int tmp[7][4][4] = {
       {{0, 0, 0, 0}, {1, 1, 1, 1}, {0, 0, 0, 0}, {0, 0, 0, 0}},
       {{0, 0, 1, 0}, {1, 1, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
@@ -53,13 +53,13 @@ void take_random_shape(Game *game) {
   game->shape->center_y = 1;
 }
 
-int can_move_right(Game game, int *X, int Y) {
+int can_move_right(Game game, int X, int Y) {
   int flag = 1;
   for (int i = 0; i < 4 && flag; i++) {
     for (int j = 0; j < 4 && flag; j++) {
       if (game.shape->matrix[i][j]) {
         int field_y = Y + i - FIELD_Y_OFFSET;
-        int field_x = *X + j - FIELD_X_OFFSET;
+        int field_x = X + j - FIELD_X_OFFSET;
         if (field_x >= WIDTH - 1 || game.field[field_y][field_x + 1]) {
           flag = 0;
         }
@@ -69,13 +69,13 @@ int can_move_right(Game game, int *X, int Y) {
   return flag;
 }
 
-int can_move_left(Game game, int *X, int Y) {
+int can_move_left(Game game, int X, int Y) {
   int flag = 1;
   for (int i = 0; i < 4 && flag; i++) {
     for (int j = 0; j < 4 && flag; j++) {
       if (game.shape->matrix[i][j]) {
         int field_y = Y + i - FIELD_Y_OFFSET;
-        int field_x = *X + j - FIELD_X_OFFSET;
+        int field_x = X + j - FIELD_X_OFFSET;
         if (field_x <= 0 || game.field[field_y][field_x - 1]) {
           flag = 0;
         }
@@ -122,6 +122,28 @@ void copy_shape(Tetromino *copy, int paste[4][4]) {
     }
   }
 }
+static void rebound(const int tmp[4][4], int *X, int *Y) {
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 4; j++) {
+      if (tmp[i][j]) {
+        int field_y = *Y + i - FIELD_Y_OFFSET;
+        int field_x = *X + j - FIELD_X_OFFSET;
+        while (field_x >= WIDTH) {
+          (*X)--;
+          field_x = *X + j - FIELD_X_OFFSET;
+        }
+        while (field_x < 0) {
+          (*X)++;
+          field_x = *X + j - FIELD_X_OFFSET;
+        }
+        while (field_y < 0) {
+          (*Y)++;
+          field_y = *Y + i - FIELD_Y_OFFSET;
+        }
+      }
+    }
+  }
+}
 
 int can_turn(Game game, int tmp[4][4], int *X, int *Y) {
   int flag = 1;
@@ -146,36 +168,13 @@ int can_turn(Game game, int tmp[4][4], int *X, int *Y) {
   return flag;
 }
 
-void rebound(int tmp[4][4], int *X, int *Y) {
-  for (int i = 0; i < 4; i++) {
-    for (int j = 0; j < 4; j++) {
-      if (tmp[i][j]) {
-        int field_y = *Y + i - FIELD_Y_OFFSET;
-        int field_x = *X + j - FIELD_X_OFFSET;
-        while (field_x >= WIDTH) {
-          (*X)--;
-          field_x = *X + j - FIELD_X_OFFSET;
-        }
-        while (field_x < 0) {
-          (*X)++;
-          field_x = *X + j - FIELD_X_OFFSET;
-        }
-        while (field_y < 0) {
-          (*Y)++;
-          field_y = *Y + i - FIELD_Y_OFFSET;
-        }
-      }
-    }
-  }
-}
-
 void hard_drop(Game game, int X, int *Y) {
   while (can_move_down(game, X, *Y)) {
     (*Y)++;
   }
 }
 
-void falling_lines(Game *game, int line) {
+static void falling_lines(Game *game, int line) {
   for (int i = line; i > 0; i--) {
     for (int x = 0; x < WIDTH; x++) {
       if (game->field[i - 1][x]) {
@@ -211,13 +210,22 @@ int End_game(Game game) {
   return game_over;
 }
 
-// void free_field(Game *game) {
-//   for (int i = 0; i < HEIGHT; i++) {
-//     free(game->field[i]);
-//   }
-//   free(game->field);
-//   game->field = NULL;
-// }
+void free_field(Game *game) {
+  for (int i = 0; i < HEIGHT; i++) {
+    free(game->field[i]);
+  }
+  free(game->field);
+  game->field = NULL;
+
+  for (int i = 0; i < 4; i++) {
+    free(game->next[i]);
+  }
+  free(game->next);
+  game->next = NULL;
+
+  free(game->shape);
+  game->shape = NULL;
+}
 
 void stats_init(Game *game) {
   game->state = STATE_START;
@@ -242,12 +250,15 @@ void stats_init(Game *game) {
   game->newAction = false;
 
   game->shape = malloc(sizeof(Tetromino));
-  game->shape->index_next_figure = rand() % 7;
+
+  if (game->shape != NULL) game->shape->index_next_figure = rand() % 7;
+
   take_random_shape(game);
 
   game->shape->x = initial_X;
   game->shape->y = initial_Y;
 }
+
 void get_key(int key) {
   UserAction_t action;
   switch (key) {
@@ -277,4 +288,12 @@ void get_key(int key) {
       break;
   }
   userInput(action, false);
+}
+
+void saveMaxScore(int score) {
+  FILE *file = fopen("./max_score.txt", "w");
+  if (file) {
+    fprintf(file, "%d", score);
+    fclose(file);
+  }
 }

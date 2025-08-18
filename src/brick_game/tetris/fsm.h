@@ -2,7 +2,6 @@
 #define FSM_H
 
 #include "defines.h"
-#include "objects.h"
 
 typedef enum {
   Start,
@@ -61,16 +60,12 @@ typedef struct {
   int pause;
 } Game;
 
-
-
 void userInput(UserAction_t action, bool hold);
 GameInfo_t updateCurrentState();
-
-void move_state(Game *game);
-
-void attach_state(Game *game);
+unsigned long long current_millis();
 
 void shift_state(Game *game);
-unsigned long long current_millis();
-void pause_state(Game *game);
+void attach_state(Game *game);
+void move_state(Game *game);
+
 #endif

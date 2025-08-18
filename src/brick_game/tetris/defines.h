@@ -8,16 +8,17 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define WIN_INIT(ms){\
-    rand();\
-    srand(time(NULL));\
-    setlocale(LC_ALL, "");\
-    initscr();\
-    noecho();\
-    nodelay(stdscr, TRUE);\
-    curs_set(0);\
-    keypad(stdscr, TRUE);\
-    timeout(ms);\
+#define WIN_INIT(ms)       \
+  {                        \
+    (void)rand();          \
+    srand(time(NULL));     \
+    setlocale(LC_ALL, ""); \
+    initscr();             \
+    noecho();              \
+    nodelay(stdscr, TRUE); \
+    curs_set(0);           \
+    keypad(stdscr, TRUE);  \
+    timeout(ms);           \
   }
 // srand(time(NULL)) - Значения для rand
 // setlocale(LC_ALL, "") - Чтобы символы Unicode отображались корректно
@@ -34,6 +35,7 @@
 #define EXIT 0
 #define PLAY 1
 #define PAUSE 2
+#define MAX_LEVEL 10
 
 #define initial_X 14
 #define initial_Y 1

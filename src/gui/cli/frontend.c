@@ -1,5 +1,5 @@
-#include "inc/tetris_backend.h"
-#include "inc/tetris_frontend.h"
+#include "../../brick_game/tetris/tetris_backend.h"
+#include "tetris_frontend.h"
 
 void pause_game() {
   clear();
@@ -137,7 +137,7 @@ void print_next_generation(Tetromino shape) {
 }
 
 void move_right(Game game, int *X, int Y) {
-  if (can_move_right(game, X, Y)) {
+  if (can_move_right(game, *X, Y)) {
     clean_tetromino(*game.shape, *X, Y);
     (*X)++;
     print_tetromino(*game.shape, *X, Y);
@@ -146,7 +146,7 @@ void move_right(Game game, int *X, int Y) {
 }
 
 void move_left(Game game, int *X, int Y) {
-  if (can_move_left(game, X, Y)) {
+  if (can_move_left(game, *X, Y)) {
     clean_tetromino(*game.shape, *X, Y);
     (*X)--;
     print_tetromino(*game.shape, *X, Y);
@@ -154,7 +154,7 @@ void move_left(Game game, int *X, int Y) {
   }
 }
 
-void turn_right(Game game, int *X, int *Y) {
+void turn_right(Game game, const int X, const int Y) {
   int tmp[4][4] = {0};
   // Матрица поворота
   for (int i = 0; i < 4; i++) {
@@ -169,7 +169,7 @@ void turn_right(Game game, int *X, int *Y) {
     }
   }
 
-  clean_tetromino(*game.shape, *X, *Y);
+  clean_tetromino(*game.shape, X, Y);
 
   if (can_turn(game, tmp, &game.shape->x, &game.shape->y)) {
     // Особый случай для палки
@@ -190,56 +190,11 @@ void turn_right(Game game, int *X, int *Y) {
     }
 
     copy_shape(game.shape, tmp);
-    print_tetromino(*game.shape, *X, *Y);
+    print_tetromino(*game.shape, X, Y);
   } else
-    print_tetromino(*game.shape, *X, *Y);
+    print_tetromino(*game.shape, X, Y);
   refresh();
 }
-
-// void turn_left(GameInfo_t game, Tetromino *shape, int *X, int *Y) {
-//   int tmp[4][4] = {0};
-//   int tmp_x = shape->x;
-//   int tmp_y = shape->y;
-
-//   // Особая логика поворота палки против часовой
-//   if (shape->index == 0) {
-//     if (shape->x == 1 && shape->y == 1) {
-//       shape->x = 1; shape->y = 2;
-//     } else if (shape->x == 1 && shape->y == 2) {
-//       shape->x = 2; shape->y = 2;
-//     } else if (shape->x == 2 && shape->y == 2) {
-//       shape->x = 2; shape->y = 1;
-//     } else if (shape->x == 2 && shape->y == 1) {
-//       shape->x = 1; shape->y = 1;
-//     }
-//   }
-
-//   // Матрица поворота против часовой стрелки
-//   for (int i = 0; i < 4; i++) {
-//     for (int j = 0; j < 4; j++) {
-//       if (shape->matrix[i][j]) {
-//         int ni = shape->x - (j - shape->y);
-//         int nj = shape->y + (i - shape->x);
-//         if (ni >= 0 && ni < 4 && nj >= 0 && nj < 4) {
-//           tmp[ni][nj] = 1;
-//         }
-//       }
-//     }
-//   }
-
-// clean_tetromino(*shape, *X, *Y);
-//   if (can_turn(game, tmp, X, Y)) {
-//     copy_shape(shape, tmp);
-//     print_tetromino(*shape, *X, *Y);
-//   } else if (shape->index == 0) {
-//     print_tetromino(*shape, *X, *Y);
-//     // Откат позиции палки при невозможности поворота
-//     shape->x = tmp_x;
-//     shape->y = tmp_y;
-//   }
-//     refresh();
-
-// }
 
 void print_field_again(Game game) {
   for (int i = 0; i < HEIGHT; i++) {
@@ -253,28 +208,20 @@ void print_field_again(Game game) {
 }
 
 void print_destroied_lines(Game game) {
-  int full = 1;
   for (int i = HEIGHT - 1; i >= 0; i--) {
+    int full = 1;
     for (int j = 0; j < WIDTH; j++) {
-      if (!game.field[i][j])
+      if (!game.field[i][j]) {
         full = 0;
-      else if (j == WIDTH - 1 && full == 1) {
+        continue;
+      } else if (j == WIDTH - 1 && full == 1) {
         for (int x = 0; x < WIDTH / 2; x++) {
           mvprintw(i + 1, x + WIDTH / 2 + 11, " ");
           mvprintw(i + 1, WIDTH / 2 - x + 10, " ");
           refresh();
-          napms(300);
+          napms(150);
         }
       }
     }
   }
-}
-
-void print_field(GameInfo_t game) {
-  for (int i = 0; i < HEIGHT; i++) {
-    for (int j = 0; j < WIDTH; j++) {
-      mvprintw(i + 1, j + 45, "%d", game.field[i][j]);
-    }
-  }
-  refresh();
 }

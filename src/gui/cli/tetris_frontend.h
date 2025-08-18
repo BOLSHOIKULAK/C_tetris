@@ -1,10 +1,8 @@
 #ifndef TETRIS_FRONTEND_H
 #define TETRIS_FRONTEND_H
 
-#include "defines.h"
-#include "objects.h"
-#include "fsm.h"
-
+#include "../../brick_game/tetris/defines.h"
+#include "../../brick_game/tetris/fsm.h"
 
 void print_rectangle();
 
@@ -24,14 +22,10 @@ void move_right(Game game, int *X, int Y);
 
 void move_left(Game game, int *X, int Y);
 
-void turn_right(Game game, int *X, int *Y);
-
-//void turn_left(GameInfo_t game, Tetromino *shape, int *X, int *Y);
+void turn_right(Game game, const int X, const int Y);
 
 void print_field_again(Game game);
 
 void print_destroied_lines(Game game);
-
-void print_field(GameInfo_t game);
 
 #endif
