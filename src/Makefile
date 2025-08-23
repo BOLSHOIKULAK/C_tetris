@@ -87,10 +87,10 @@ clean:
 # ----------------------
 # Стиль
 # ----------------------
-style_check:
+format:
 	cp ../materials/linters/.clang-format ./
-	clang-format -n gui/cli/* brick_game/tetris/*
-	clang-format -i gui/cli/* brick_game/tetris/*
+	clang-format -n gui/cli/* brick_game/tetris/* tests/*
+	clang-format -i gui/cli/* brick_game/tetris/* tests/*
 	rm -rf .clang-format
 
 # ----------------------

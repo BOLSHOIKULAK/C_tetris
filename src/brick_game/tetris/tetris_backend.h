@@ -39,6 +39,4 @@ void stats_init(Game *game);
 void get_key(int key);
 
 void saveMaxScore(int score);
-
-//void print_field(Game game);
 #endif

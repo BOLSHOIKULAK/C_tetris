@@ -335,17 +335,3 @@ void saveMaxScore(int score) {
   fprintf(file, "%d %s\n", score, time_str);
   fclose(file);
 }
-
-// void print_field(Game game) {
-//   for (int i = 0; i < HEIGHT; i++){
-//     for (int j = 0; j < WIDTH; j++){
-//       if (game.field[i][j] == 1) {
-//         printf("1");
-//       } else {
-//         printf("0");
-//       }
-//     }
-//     printf("\n");
-//   }
-//   printf("\n");
-// }
