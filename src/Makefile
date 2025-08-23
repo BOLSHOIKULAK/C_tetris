@@ -1,65 +1,100 @@
 CC = gcc
 FLAG_ER = -Wall -Werror -Wextra -std=c11
+COV_FLAGS = -fprofile-arcs -ftest-coverage
 
+BUILD_DIR = build
+BIN_DIR = bin
 
 TETRIS_LIB_C = ./brick_game/tetris/fsm.c ./brick_game/tetris/backend.c
-TETRIS_LIB_O = $(BUILD_DIR)/fsm.o $(BUILD_DIR)/backend.o
+TETRIS_LIB_O = $(patsubst ./brick_game/tetris/%.c,$(BUILD_DIR)/%.o,$(TETRIS_LIB_C))
 TETRIS_LIB_H = ./brick_game/tetris/fsm.h ./brick_game/tetris/tetris_backend.h ./brick_game/tetris/defines.h 
 
 CLI_C = ./gui/cli/frontend.c ./gui/cli/tetris.c
 CLI_H = ./gui/cli/tetris_frontend.h
 
 TESTS_C = ./tests/test.c
-FLAG_TESTS = -lcheck
-
-BUILD_DIR = build
-BIN_DIR = bin
+FLAG_TESTS = -lcheck -lm -lpthread -lncurses
 
 ifeq ($(shell uname),Darwin)
 	OPEN_CMD=open
 endif
 
 ifeq ($(shell uname),Linux)
-    FLAG_TESTS += -lsubunit -lm -lrt
+    FLAG_TESTS += -lrt -lsubunit
     OPEN_CMD = xdg-open
-    ADD_LDFLAGS = -lm -lsubunit
 endif
 
+all: install uninstall clean
+
+# ----------------------
+# Папки
+# ----------------------
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
 $(BIN_DIR):
 	mkdir -p $(BIN_DIR)
 
-all: clean uninstall install
+# ----------------------
+# Объектные файлы (с покрытием)
+# ----------------------
+$(BUILD_DIR)/%.o: ./brick_game/tetris/%.c | $(BUILD_DIR)
+	$(CC) -c $(FLAG_ER) $(COV_FLAGS) -o $@ $<
 
-install: tetris_lib.a | $(BIN_DIR)
-	$(CC) $(FLAG_ER) -o $(BIN_DIR)/Tetris $(CLI_C) $(BUILD_DIR)/tetris_lib.a -lncurses
-	make clean
+# ----------------------
+# Библиотека (с покрытием)
+# ----------------------
+$(BUILD_DIR)/tetris_lib.a: $(TETRIS_LIB_O)
+	ar rcs $@ $^
+
+# ----------------------
+# Установка игры
+# ----------------------
+install: $(BUILD_DIR)/tetris_lib.a | $(BIN_DIR)
+	$(CC) $(FLAG_ER) $(COV_FLAGS) -o $(BIN_DIR)/Tetris $(CLI_C) $(BUILD_DIR)/tetris_lib.a -lncurses
+	./bin/Tetris
 
 uninstall:
 	-rm -f $(BIN_DIR)/Tetris
 	-rmdir $(BIN_DIR) 2>/dev/null || true
 
-tetris_lib.a: $(TETRIS_LIB_O) | $(BUILD_DIR)
-	ar rcs $(BUILD_DIR)/tetris_lib.a $(TETRIS_LIB_O)
-	ranlib $(BUILD_DIR)/tetris_lib.a
+# ----------------------
+# Тесты
+# ----------------------
+test: clean $(BUILD_DIR)/tetris_lib.a | $(BUILD_DIR)
+	$(CC) $(FLAG_ER) $(COV_FLAGS) -g $(TESTS_C) -o $(BUILD_DIR)/test $(BUILD_DIR)/tetris_lib.a $(FLAG_TESTS)
+	./$(BUILD_DIR)/test
 
+# ----------------------
+# Отчёт покрытия
+# ----------------------
+gcov_report: clean $(BUILD_DIR)/tetris_lib.a
+	$(CC) $(FLAG_ER) $(COV_FLAGS) -g $(TESTS_C) -o $(BUILD_DIR)/greport $(BUILD_DIR)/tetris_lib.a $(FLAG_TESTS)
+	./$(BUILD_DIR)/greport
+	lcov -t "tetris" -o $(BUILD_DIR)/tetris.info -c -d .
+	genhtml -o ./report $(BUILD_DIR)/tetris.info --exclude "tests/*"
+	$(OPEN_CMD) report/index.html
 
-$(BUILD_DIR)/%.o: ./brick_game/tetris/%.c | $(BUILD_DIR)
-	$(CC) -c $(FLAG_ER) -o $@ $<
-
-dist:
-	tar -czf tetris.install.tar.gz ./* 
-
-style_check:
-	cp ../materials/linters/.clang-format ./
-	clang-format -n gui/cli/* brick_game/tetris/* 
-	clang-format -i gui/cli/* brick_game/tetris/*
-	rm -rf .clang-format
-
+# ----------------------
+# Чистка
+# ----------------------
 clean:
 	-rm -rf *.html *.gcda *.gcno *.css *.gcov *.info *.out *.cfg *.txt *.o
 	-rm -rf $(BUILD_DIR)
 	-rm -rf report
 	find . -type d -name '*.dSYM' -exec rm -r {} +
+
+# ----------------------
+# Стиль
+# ----------------------
+style_check:
+	cp ../materials/linters/.clang-format ./
+	clang-format -n gui/cli/* brick_game/tetris/*
+	clang-format -i gui/cli/* brick_game/tetris/*
+	rm -rf .clang-format
+
+# ----------------------
+# Архив
+# ----------------------
+dist:
+	tar -czf tetris.install.tar.gz ./*

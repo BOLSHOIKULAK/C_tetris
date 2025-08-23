@@ -4,15 +4,15 @@
 #include "defines.h"
 #include "fsm.h"
 
-int take_offset(int matrix[4][4]);
-
-void print_tetromino(Tetromino shape, int X, int Y);
-
 Tetromino get_next_Tetromino(Tetromino shape);
 
 void take_random_shape(Game *game);
 
 int can_move_right(Game game, int X, int Y);
+
+void rebound(const int tmp[4][4], int *X, int *Y);
+
+void falling_lines(Game *game, int line);
 
 int can_move_left(Game game, int X, int Y);
 
@@ -30,7 +30,7 @@ int destroy_lines(Game *game);
 
 int destroy_lines(Game *game);
 
-int End_game(Game game);
+int End_game(Game *game);
 
 void free_field(Game *game);
 
@@ -40,4 +40,5 @@ void get_key(int key);
 
 void saveMaxScore(int score);
 
+//void print_field(Game game);
 #endif

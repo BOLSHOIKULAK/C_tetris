@@ -122,7 +122,7 @@ void copy_shape(Tetromino *copy, int paste[4][4]) {
     }
   }
 }
-static void rebound(const int tmp[4][4], int *X, int *Y) {
+void rebound(const int tmp[4][4], int *X, int *Y) {
   for (int i = 0; i < 4; i++) {
     for (int j = 0; j < 4; j++) {
       if (tmp[i][j]) {
@@ -174,7 +174,7 @@ void hard_drop(Game game, int X, int *Y) {
   }
 }
 
-static void falling_lines(Game *game, int line) {
+void falling_lines(Game *game, int line) {
   for (int i = line; i > 0; i--) {
     for (int x = 0; x < WIDTH; x++) {
       if (game->field[i - 1][x]) {
@@ -204,27 +204,44 @@ int destroy_lines(Game *game) {
   return lines;
 }
 
-int End_game(Game game) {
-  int game_over = 0;
-  if (game.field[0][WIDTH / 2]) game_over = 1;
-  return game_over;
+int End_game(Game *game) {
+  Tetromino *shape = game->shape;
+  int flag = 1;
+  for (int i = 0; i < 4 && flag; i++) {
+    for (int j = 0; j < 4 && flag; j++) {
+      if (shape->matrix[i][j]) {
+        int y = shape->y + i - FIELD_Y_OFFSET;
+        int x = shape->x + j - FIELD_X_OFFSET;
+        if (y >= 0 && game->field[y][x]) {
+          flag = 0;  // место занято
+        }
+      }
+    }
+  }
+  return flag;
 }
 
 void free_field(Game *game) {
-  for (int i = 0; i < HEIGHT; i++) {
-    free(game->field[i]);
+  if (game->field != NULL) {
+    for (int i = 0; i < HEIGHT; i++) {
+      free(game->field[i]);
+    }
+    free(game->field);
+    game->field = NULL;
   }
-  free(game->field);
-  game->field = NULL;
 
-  for (int i = 0; i < 4; i++) {
-    free(game->next[i]);
+  if (game->next != NULL) {
+    for (int i = 0; i < 4; i++) {
+      free(game->next[i]);
+    }
+    free(game->next);
+    game->next = NULL;
   }
-  free(game->next);
-  game->next = NULL;
 
-  free(game->shape);
-  game->shape = NULL;
+  if (game->shape != NULL) {
+    free(game->shape);
+    game->shape = NULL;
+  }
 }
 
 void stats_init(Game *game) {
@@ -291,9 +308,44 @@ void get_key(int key) {
 }
 
 void saveMaxScore(int score) {
-  FILE *file = fopen("./max_score.txt", "w");
+  const char *filename = "./max_score.txt";
+  int old_score = 0;
+
+  // Читаем текущий рекорд
+  FILE *file = fopen(filename, "r");
   if (file) {
-    fprintf(file, "%d", score);
+    fscanf(file, "%d", &old_score);
     fclose(file);
   }
+
+  // Если новый счет меньше или равен рекорду, ничего не делаем
+  if (score <= old_score) return;
+
+  // Открываем файл для записи
+  file = fopen(filename, "w");
+  if (!file) return;
+
+  // Получаем текущее время
+  time_t t = time(NULL);
+  struct tm *tm_info = localtime(&t);
+  char time_str[64];
+  strftime(time_str, sizeof(time_str), "%Y-%m-%d %H:%M:%S", tm_info);
+
+  // Записываем новый рекорд с временем
+  fprintf(file, "%d %s\n", score, time_str);
+  fclose(file);
 }
+
+// void print_field(Game game) {
+//   for (int i = 0; i < HEIGHT; i++){
+//     for (int j = 0; j < WIDTH; j++){
+//       if (game.field[i][j] == 1) {
+//         printf("1");
+//       } else {
+//         printf("0");
+//       }
+//     }
+//     printf("\n");
+//   }
+//   printf("\n");
+// }

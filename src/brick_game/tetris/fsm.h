@@ -64,8 +64,10 @@ void userInput(UserAction_t action, bool hold);
 GameInfo_t updateCurrentState();
 unsigned long long current_millis();
 
+void pause_state(Game *game);
+void TakeNewGameState(Game *game);
 void shift_state(Game *game);
 void attach_state(Game *game);
 void move_state(Game *game);
-
+Game *getGameState();
 #endif

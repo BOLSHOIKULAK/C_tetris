@@ -3,7 +3,7 @@
 #include "../../gui/cli/tetris_frontend.h"
 #include "tetris_backend.h"
 
-static void pause_state(Game *game) {
+void pause_state(Game *game) {
   if (game->pause == PAUSE) {
     if (game->action == Start) {
       game->pause = PLAY;
@@ -18,7 +18,7 @@ static void pause_state(Game *game) {
     }
   }
 }
-static void TakeNewGameState(Game *game) {
+void TakeNewGameState(Game *game) {
   switch (game->state) {
     case STATE_START:
       game->state = STATE_SPAWN;
@@ -58,7 +58,7 @@ void shift_state(Game *game) {
     print_tetromino(*game->shape, game->shape->x, game->shape->y);
     game->state = STATE_MOVE;
   } else {
-    if (End_game(*game)) {
+    if (End_game(game) == 0) {
       game->state = STATE_GAMEOVER;
       TakeNewGameState(game);
     } else
@@ -113,7 +113,9 @@ void move_state(Game *game) {
         clean_tetromino(*game->shape, game->shape->x, game->shape->y);
         hard_drop(*game, game->shape->x, &game->shape->y);
         print_tetromino(*game->shape, game->shape->x, game->shape->y);
+        game->state = STATE_ATTACHING;
         refresh();
+        TakeNewGameState(game);
         break;
       case Start:
         if (game->pause == PAUSE) {
@@ -145,7 +147,7 @@ void move_state(Game *game) {
   }
 }
 
-static Game *getGameState() {
+Game *getGameState() {
   static Game game;
   return &game;
 }
