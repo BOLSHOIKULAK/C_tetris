@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>DVI: BrickGame Tetris</title>
+  <style>
+    /* ====== Общий стиль ====== */
+    body {
+      font-family: 'Inter', Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      line-height: 1.7;
+    }
+    h1, h2, h3 {
+      font-weight: 600;
+      color: #38bdf8;
+      margin-top: 30px;
+    }
+    h1 {
+      font-size: 2.2em;
+      text-align: center;
+      margin: 40px 0;
+      color: #f0f9ff;
+    }
+    a {
+      color: #38bdf8;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    /* ====== Контейнер ====== */
+    .container {
+      max-width: 1100px;
+      margin: auto;
+      padding: 40px 20px;
+    }
+
+    /* ====== Навигация ====== */
+    nav {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 30px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+    nav ul {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    nav li {
+      background: #334155;
+      padding: 10px 15px;
+      border-radius: 8px;
+      text-align: center;
+      transition: 0.3s;
+    }
+    nav li:hover {
+      background: #475569;
+    }
+
+    /* ====== Карточки ====== */
+    section {
+      background: #1e293b;
+      padding: 25px;
+      border-radius: 16px;
+      margin-bottom: 30px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+
+    /* ====== Код ====== */
+    pre {
+      background: #0f172a;
+      padding: 15px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.9em;
+      border: 1px solid #334155;
+    }
+    .code {
+      background: #334155;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.9em;
+      color: #facc15;
+    }
+
+    /* ====== Таблицы ====== */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 15px 0;
+      background: #0f172a;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table th, table td {
+      padding: 12px 15px;
+      border-bottom: 1px solid #334155;
+    }
+    table th {
+      background: #1e293b;
+      text-align: left;
+      color: #38bdf8;
+    }
+    table tr:hover {
+      background: #1e293b;
+    }
+
+    /* ====== Изображения ====== */
+    img.diagram {
+      max-width: 100%;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      padding: 8px;
+      margin: 20px 0;
+      background: #0f172a;
+    }
+
+    /* ====== Списки ====== */
+    ul {
+      margin: 10px 0 10px 20px;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+
+    /* ====== Подвал ====== */
+    footer {
+      text-align: center;
+      padding: 30px;
+      font-size: 0.9em;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>DVI: BrickGame Tetris</h1>
+    <p>Документ описывает архитектуру, структуру и процесс тестирования проекта <b>BrickGame Tetris</b>.</p>
+
+    <nav>
+      <ul>
+        <li><a href="#structure">1. Файловая структура</a></li>
+        <li><a href="#fsm">2. Конечный автомат</a></li>
+        <li><a href="#data">3. Основные структуры данных</a></li>
+        <li><a href="#api">4. API функций</a></li>
+        <li><a href="#makefile">5. Сборка</a></li>
+        <li><a href="#tests">6. Тестирование</a></li>
+        <li><a href="#mechanics">7. Механики игры</a></li>
+        <li><a href="#backend">8. Backend игры</a></li>
+        <li><a href="#fsm_functions">8. Fsm </a></li>
+      </ul>
+    </nav>
+
+    <!-- ====== ФАЙЛОВАЯ СТРУКТУРА ====== -->
+    <section id="structure">
+      <h2>1. Файловая структура</h2>
+      <pre>
+├── Makefile
+├── brick_game/tetris/   ← исходники игры (логика)
+├── gui/cli              ← терминальный интерфейс (ncurses)
+├── tests/               ← модульные тесты
+└── docs/                ← документация (dvi.html, fsm.png)
+      </pre>
+    </section>
+
+    <!-- ====== FSM ====== -->
+    <section id="fsm">
+      <h2>2. Конечный автомат</h2>
+        <p>
+    Конечный автомат игры Tetris управляет состояниями фигуры и логикой игры: игра начинается в <b>STATE_START</b>, 
+    затем создаётся новая фигура (<b>STATE_SPAWN</b>) с корректировкой позиции для фигуры I. 
+    Фигура переходит в <b>STATE_MOVE</b>, где обрабатываются пользовательские действия (влево, вправо, вращение, хард-дроп), а также пауза. 
+    Автоматическое падение фигуры происходит в <b>STATE_SHIFTING</b>, после чего фигура фиксируется на поле в <b>STATE_ATTACHING</b>, уничтожаются заполненные линии и начисляются очки. 
+    После фиксации создаётся новая фигура (<b>STATE_SPAWN</b>), цикл повторяется до тех пор, пока верхние ряды поля не будут заняты, что переводит игру в <b>STATE_GAMEOVER</b>.
+  </p>
+      <p>Ниже представлена актуальная диаграмма состояний.</p>
+      <p class="center"><img class="diagram" src="KA.png" alt="FSM диаграмма Tetris"></p>
+    </section>
+
+    <!-- ====== ДАННЫЕ ====== -->
+<section id="data">
+  <h2>3. Основные структуры данных</h2>
+
+  <h3>GameState</h3>
+  <pre>
+typedef enum {
+    STATE_START,
+    STATE_SPAWN,
+    STATE_MOVE,
+    STATE_SHIFTING,
+    STATE_ATTACHING,
+    STATE_PAUSE,
+    STATE_GAMEOVER
+} GameState;
+  </pre>
+
+  <h3>UserAction_t</h3>
+  <pre>
+typedef enum {
+    Start,
+    Pause,
+    Terminate,
+    Left,
+    Right,
+    Up,
+    Down,
+    Action
+} UserAction_t;
+  </pre>
+
+  <h3>GameInfo_t</h3>
+  <pre>
+typedef struct {
+    int **field;
+    int **next;
+    int score;
+    int high_score;
+    int level;
+    int speed;
+    int pause;
+} GameInfo_t;
+  </pre>
+
+  <h3>Tetromino</h3>
+  <pre>
+typedef struct {
+    int matrix[4][4];
+    int x, y;
+    int center_x, center_y;
+    int index;
+    int index_next_figure;
+    bool turn;
+} Tetromino;
+  </pre>
+
+  <h3>Game</h3>
+  <pre>
+typedef struct {
+    int **field;
+    int **next;
+    unsigned long long time;
+    Tetromino *shape;
+    GameState state;
+    UserAction_t action;
+    bool newAction;
+    int score;
+    int high_score;
+    int level;
+    int speed;
+    int pause;
+} Game;
+  </pre>
+</section>
+
+    <!-- ====== API ====== -->
+    <section id="api">
+      <h2>4. API функций</h2>
+      <ul>
+        <li><span class="code">void userInput(UserAction_t action, bool hold)</span> – обработка действий игрока</li>
+        <li><span class="code">GameInfo_t updateCurrentState()</span> – обновление состояния игры</li>
+      </ul>
+    </section>
+
+    <!-- ====== MAKEFILE ====== -->
+    <section id="makefile">
+      <h2>5. Сборка (Makefile)</h2>
+      <table>
+        <tr><th>Цель</th><th>Описание</th></tr>
+        <tr><td>all</td><td>Сборка проекта</td></tr>
+        <tr><td>install</td><td>Установка</td></tr>
+        <tr><td>uninstall</td><td>Удаление</td></tr>
+        <tr><td>clean</td><td>Очистка временных файлов</td></tr>
+        <tr><td>dvi</td><td>Генерация документации</td></tr>
+        <tr><td>dist</td><td>Архивация проекта</td></tr>
+        <tr><td>test</td><td>Запуск тестов</td></tr>
+      </table>
+    </section>
+
+    <!-- ====== TESTS ====== -->
+    <section id="tests">
+      <h2>6. Тестирование</h2>
+      <ul>
+        <li>Запуск тестов (<code>make test</code>)</li>
+        <li>Покрытие кода (<code>make gcov_report</code>)</li>
+        <li>Проверка утечек памяти (<code>make valgrind_test</code>)</li>
+        <li>Проверка стиля кода (<code>make format</code>)</li>
+      </ul>
+    </section>
+
+    <!-- ====== МЕХАНИКИ ====== -->
+    <section id="mechanics">
+      <h2>7. Механики игры</h2>
+      <ul>
+        <li>7 классических фигур: I, O, T, S, Z, J, L</li>
+        <li>Вращение вокруг центра</li>
+        <li>Горизонтальное перемещение</li>
+        <li>Превью следующей фигуры</li>
+        <li>Уничтожение заполненных линий</li>
+        <li>Система очков и уровней</li>
+        <li>Сохранение рекорда</li>
+        <li>Game Over при заполнении верха</li>
+      </ul>
+    </section>
+
+    <!-- ====== BACKEND ====== -->
+    <section id="backend_functions">
+  <h2>9. Backend функции</h2>
+
+  <h3>get_next_Tetromino(Tetromino shape)</h3>
+  <pre class="code">Tetromino get_next_Tetromino(Tetromino shape);</pre>
+  <ul>
+    <li>Создаёт копию следующей фигуры на основе поля <code>index_next_figure</code>.</li>
+    <li>Использует статический массив шаблонов 7 фигур.</li>
+    <li>Копирует матрицу фигуры в <code>next_shape.matrix</code>.</li>
+    <li>Устанавливает центр вращения фигуры (<code>center_x</code>, <code>center_y</code>).</li>
+    <li>Возвращает объект <code>Tetromino</code> для превью.</li>
+  </ul>
+
+  <h3>take_random_shape(Game *game)</h3>
+  <pre class="code">void take_random_shape(Game *game);</pre>
+  <ul>
+    <li>Выбирает случайную следующую фигуру.</li>
+    <li>Обновляет текущую фигуру (<code>shape->index</code>) и следующую (<code>index_next_figure</code>).</li>
+    <li>Копирует матрицы текущей и следующей фигуры в <code>shape->matrix</code> и <code>next</code>.</li>
+    <li>Устанавливает центр вращения фигуры в исходное положение.</li>
+    <li>Гарантирует, что следующая фигура не совпадает с текущей.</li>
+  </ul>
+
+  <h3>can_move_right / can_move_left / can_move_down</h3>
+  <pre class="code">int can_move_right(Game game, int X, int Y);</pre>
+  <ul>
+    <li>Проверяют возможность движения фигуры в указанном направлении.</li>
+    <li>Используют координаты фигуры и смещение поля.</li>
+    <li>Проверяют коллизии с границами и другими блоками на поле.</li>
+    <li>Возвращают 1 (можно двигать) или 0 (движение невозможно).</li>
+  </ul>
+
+  <h3>lock_shape(Game *game, int X, int Y)</h3>
+  <pre class="code">void lock_shape(Game *game, int X, int Y);</pre>
+  <ul>
+    <li>Фиксирует текущую фигуру на поле.</li>
+    <li>Проходит по всем блокам фигуры и копирует их в <code>game->field</code>.</li>
+    <li>Проверяет границы поля, чтобы не выйти за пределы.</li>
+  </ul>
+
+  <h3>copy_shape(Tetromino *copy, int paste[4][4])</h3>
+  <pre class="code">void copy_shape(Tetromino *copy, int paste[4][4]);</pre>
+  <ul>
+    <li>Копирует содержимое матрицы 4x4 в структуру <code>Tetromino</code>.</li>
+    <li>Используется для временных вычислений и вращений фигур.</li>
+  </ul>
+
+  <h3>rebound(const int tmp[4][4], int *X, int *Y])</h3>
+  <pre class="code">void rebound(const int tmp[4][4], int *X, int *Y]);</pre>
+  <ul>
+    <li>Корректирует позицию фигуры при выходе за границы поля.</li>
+    <li>Сдвигает фигуру внутрь поля по X и Y.</li>
+    <li>Используется после вращения, чтобы фигура не застряла.</li>
+  </ul>
+
+  <h3>can_turn(Game game, int tmp[4][4], int *X, int *Y)</h3>
+  <pre class="code">int can_turn(Game game, int tmp[4][4], int *X, int *Y]);</pre>
+  <ul>
+    <li>Проверяет возможность вращения фигуры.</li>
+    <li>Использует временную матрицу <code>tmp</code> и координаты X/Y.</li>
+    <li>Проверяет коллизии с границами и блоками на поле.</li>
+    <li>В случае успеха корректирует позицию через <code>rebound</code>.</li>
+    <li>Возвращает 1 (можно вращать) или 0 (невозможно).</li>
+  </ul>
+
+  <h3>hard_drop(Game game, int X, int *Y)</h3>
+  <pre class="code">void hard_drop(Game game, int X, int *Y);</pre>
+  <ul>
+    <li>Мгновенно опускает фигуру до упора.</li>
+    <li>Использует <code>can_move_down</code> для проверки движения.</li>
+    <li>Изменяет координату <code>*Y</code> до последнего возможного ряда.</li>
+  </ul>
+
+  <h3>falling_lines(Game *game, int line)</h3>
+  <pre class="code">void falling_lines(Game *game, int line);</pre>
+  <ul>
+    <li>Сдвигает все строки выше указанной вниз.</li>
+    <li>Очищает строку после удаления.</li>
+    <li>Используется после <code>destroy_lines</code>.</li>
+  </ul>
+
+  <h3>destroy_lines(Game *game)</h3>
+  <pre class="code">int destroy_lines(Game *game);</pre>
+  <ul>
+    <li>Проверяет каждую строку на заполнение.</li>
+    <li>Если строка заполнена, очищает её и вызывает <code>falling_lines</code>.</li>
+    <li>Возвращает количество уничтоженных линий.</li>
+  </ul>
+
+  <h3>End_game(Game *game)</h3>
+  <pre class="code">int End_game(Game *game);</pre>
+  <ul>
+    <li>Проверяет возможность появления новой фигуры.</li>
+    <li>Если верхние ряды заняты, возвращает 0 (конец игры).</li>
+    <li>Иначе возвращает 1 (игра продолжается).</li>
+  </ul>
+
+  <h3>free_field(Game *game)</h3>
+  <pre class="code">void free_field(Game *game);</pre>
+  <ul>
+    <li>Освобождает память поля и следующей фигуры.</li>
+    <li>Удаляет структуру <code>shape</code>.</li>
+    <li>Обнуляет указатели, чтобы избежать dangling pointer.</li>
+  </ul>
+
+  <h3>stats_init(Game *game)</h3>
+  <pre class="code">void stats_init(Game *game);</pre>
+  <ul>
+    <li>Инициализирует параметры игры (уровень, очки, скорость, пауза).</li>
+    <li>Выделяет память для поля и следующей фигуры.</li>
+    <li>Создаёт текущую фигуру и выбирает случайную следующую.</li>
+    <li>Устанавливает начальные координаты фигуры.</li>
+  </ul>
+
+  <h3>get_key(int key)</h3>
+  <pre class="code">void get_key(int key);</pre>
+  <ul>
+    <li>Обрабатывает нажатия клавиш.</li>
+    <li>Переводит коды клавиш в действия <code>UserAction_t</code>.</li>
+    <li>Вызывает <code>userInput</code> для применения действия.</li>
+  </ul>
+
+  <h3>saveMaxScore(int score)</h3>
+  <pre class="code">void saveMaxScore(int score);</pre>
+  <ul>
+    <li>Сохраняет рекорд в файл <code>max_score.txt</code>.</li>
+    <li>Сравнивает новый счёт с текущим рекордом.</li>
+    <li>Если новый счёт выше, записывает его вместе с датой и временем.</li>
+  </ul>
+</section>
+<section id="fsm_functions">
+  <h2>10. FSM (Finite State Machine) функции</h2>
+
+  <h3>pause_state(Game *game)</h3>
+  <pre class="code">void pause_state(Game *game);</pre>
+  <ul>
+    <li>Обрабатывает состояние паузы игры.</li>
+    <li>Если игра на паузе и нажата кнопка Start, снимает паузу и переходит к сдвигу фигуры.</li>
+    <li>Иначе остаётся в состоянии паузы и вызывает функцию <code>pause_game()</code>.</li>
+    <li>Обновляет экран и отрисовывает фигуру и поле.</li>
+  </ul>
+
+  <h3>TakeNewGameState(Game *game)</h3>
+  <pre class="code">void TakeNewGameState(Game *game);</pre>
+  <ul>
+    <li>Обрабатывает переходы между состояниями конечного автомата.</li>
+    <li>STATE_START → STATE_SPAWN: подготавливает появление новой фигуры.</li>
+    <li>STATE_SPAWN: корректирует координаты фигуры, выводит её на экран и переходит в STATE_MOVE.</li>
+    <li>STATE_MOVE: обрабатывает пользовательский ввод и паузу.</li>
+    <li>STATE_SHIFTING: вызывает <code>shift_state</code> для движения фигуры вниз.</li>
+    <li>STATE_ATTACHING: вызывает <code>attach_state</code> для фиксации фигуры на поле.</li>
+    <li>STATE_GAMEOVER: устанавливает паузу в EXIT.</li>
+  </ul>
+
+  <h3>shift_state(Game *game)</h3>
+  <pre class="code">void shift_state(Game *game);</pre>
+  <ul>
+    <li>Опускает фигуру на один ряд вниз, если возможно.</li>
+    <li>Если движение невозможно, проверяет конец игры через <code>End_game</code>.</li>
+    <li>Если игра продолжается, переходит к состоянию <code>STATE_ATTACHING</code>.</li>
+    <li>Обновляет экран через <code>refresh()</code>.</li>
+  </ul>
+
+  <h3>attach_state(Game *game)</h3>
+  <pre class="code">void attach_state(Game *game);</pre>
+  <ul>
+    <li>Фиксирует фигуру на игровом поле.</li>
+    <li>Вызывает <code>destroy_lines</code> и начисляет очки за уничтоженные линии.</li>
+    <li>Подготавливает новую фигуру через <code>take_random_shape</code>.</li>
+    <li>Обновляет поле и экран, переводя состояние в <code>STATE_SPAWN</code>.</li>
+  </ul>
+
+  <h3>move_state(Game *game)</h3>
+  <pre class="code">void move_state(Game *game);</pre>
+  <ul>
+    <li>Обрабатывает пользовательский ввод (<code>game->newAction</code>).</li>
+    <li>В зависимости от действия выполняет поворот, движение, хард-дроп или паузу.</li>
+    <li>Обновляет координаты фигуры и состояние игры.</li>
+    <li>Следит за таймером и переводит в <code>STATE_SHIFTING</code> через заданную скорость.</li>
+  </ul>
+
+  <h3>getGameState()</h3>
+  <pre class="code">Game *getGameState();</pre>
+  <ul>
+    <li>Возвращает указатель на статическую структуру <code>Game</code>.</li>
+    <li>Обеспечивает единое состояние игры для всех функций FSM.</li>
+  </ul>
+
+  <h3>userInput(UserAction_t action, bool hold)</h3>
+  <pre class="code">void userInput(UserAction_t action, bool hold);</pre>
+  <ul>
+    <li>Принимает действие пользователя и помечает его как новое.</li>
+    <li>Использует статическую структуру игры через <code>getGameState()</code>.</li>
+    <li>Флаг <code>hold</code> не используется, но передан для совместимости с интерфейсом.</li>
+  </ul>
+
+  <h3>current_millis()</h3>
+  <pre class="code">unsigned long long current_millis();</pre>
+  <ul>
+    <li>Возвращает текущее время в миллисекундах с использованием <code>gettimeofday</code>.</li>
+    <li>Используется для управления скоростью падения фигур и таймерами паузы.</li>
+  </ul>
+
+  <h3>updateCurrentState()</h3>
+  <pre class="code">GameInfo_t updateCurrentState();</pre>
+  <ul>
+    <li>Обновляет текущее состояние игры и возвращает его в структуре <code>GameInfo_t</code>.</li>
+    <li>Если игра окончена, освобождает память через <code>free_field</code>.</li>
+    <li>Если поле ещё не создано, инициализирует его через <code>stats_init</code>.</li>
+    <li>Вызывает <code>TakeNewGameState</code> для перехода между состояниями.</li>
+    <li>Обновляет уровень, скорость и рекорд игры.</li>
+    <li>Возвращает актуальные данные: очки, уровень, поле, следующую фигуру и состояние паузы.</li>
+  </ul>
+</section>
+
+    <footer>
+      <p><i>Документ создан для проекта BrickGame Tetris • 2025</i></p>
+    </footer>
+  </div>
+</body>
+</html>

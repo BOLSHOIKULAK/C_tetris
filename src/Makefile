@@ -54,9 +54,9 @@ install: $(BUILD_DIR)/tetris_lib.a | $(BIN_DIR)
 	$(CC) $(FLAG_ER) $(COV_FLAGS) -o $(BIN_DIR)/Tetris $(CLI_C) $(BUILD_DIR)/tetris_lib.a -lncurses
 	./bin/Tetris
 
-uninstall:
+uninstall: clean
 	-rm -f $(BIN_DIR)/Tetris
-	-rmdir $(BIN_DIR) 2>/dev/null || true
+	-rm -rf $(BIN_DIR) 
 
 # ----------------------
 # Тесты
@@ -75,13 +75,16 @@ gcov_report: clean $(BUILD_DIR)/tetris_lib.a
 	genhtml -o ./report $(BUILD_DIR)/tetris.info --exclude "tests/*"
 	$(OPEN_CMD) report/index.html
 
+dvi:
+	$(G)$(OPEN_CMD) documents/dvi.html
+
 # ----------------------
 # Чистка
 # ----------------------
 clean:
 	-rm -rf *.html *.gcda *.gcno *.css *.gcov *.info *.out *.cfg *.txt *.o
-	-rm -rf $(BUILD_DIR)
 	-rm -rf report
+	-rm -rf $(BUILD_DIR)
 	find . -type d -name '*.dSYM' -exec rm -r {} +
 
 # ----------------------
