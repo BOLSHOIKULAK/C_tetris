@@ -11,97 +11,117 @@ void pause_game() {
 }
 
 void print_rectangle() {
+#ifdef __linux__
+  const char *tl = "+", *tr = "+", *bl = "+", *br = "+";
+  const char *h = "-", *v = "|";
+#else
+  const char *tl = "╔", *tr = "╗", *bl = "╚", *br = "╝";
+  const char *h = "═", *v = "║";
+#endif
+
   // Верхняя граница
-  mvprintw(0, 10, "\u2554");  // Левый верхний угол
+  mvprintw(0, 10, "%s", tl);
   for (int i = 11; i < WIDTH + 11; i++) {
-    move(0, i);
-    printw("═");  // ═
+    mvprintw(0, i, "%s", h);
   }
-  mvprintw(0, WIDTH + 11, "\u2557");  // Правый верхний угол
+  mvprintw(0, WIDTH + 11, "%s", tr);
 
   // Боковые границы
   for (int i = 1; i < HEIGHT + 1; i++) {
-    mvprintw(i, 10, "\u2551");
+    mvprintw(i, 10, "%s", v);
     for (int j = 11; j < WIDTH + 11; j++) {
       mvprintw(i, j, " ");
     }
-    mvprintw(i, WIDTH + 11, "\u2551");
+    mvprintw(i, WIDTH + 11, "%s", v);
   }
 
   // Нижняя граница
-  move(HEIGHT + 1, 10);
-  printw("\u255A");  // Левый нижний угол
+  mvprintw(HEIGHT + 1, 10, "%s", bl);
   for (int i = 11; i < WIDTH + 11; i++) {
-    mvprintw(HEIGHT + 1, i, "═");
+    mvprintw(HEIGHT + 1, i, "%s", h);
   }
-  mvprintw(HEIGHT + 1, WIDTH + 11, "\u255D\n");  // Правый нижний угол
+  mvprintw(HEIGHT + 1, WIDTH + 11, "%s", br);
 }
 
 void draw_next_box() {
-  int top = 1;                // строка (смещение вниз)
-  int left = 10 + WIDTH + 5;  // смещение от поля
+#ifdef __linux__
+  const char *tl = "+", *tr = "+", *bl = "+", *br = "+";
+  const char *h = "-", *v = "|";
+#else
+  const char *tl = "╔", *tr = "╗", *bl = "╚", *br = "╝";
+  const char *h = "═", *v = "║";
+#endif
+
+  int top = 1;
+  int left = 10 + WIDTH + 5;
 
   int box_width = 8;
   int box_height = 6;
 
   // Верхняя граница
-  mvprintw(top, left, "╔");
+  mvprintw(top, left, "%s", tl);
   for (int i = 1; i < box_width - 1; i++) {
-    mvprintw(top, left + i, "═");
+    mvprintw(top, left + i, "%s", h);
   }
-  mvprintw(top, left + box_width - 1, "╗");
+  mvprintw(top, left + box_width - 1, "%s", tr);
 
   // Боковые границы
   for (int i = 1; i < box_height - 1; i++) {
-    mvprintw(top + i, left, "║");
+    mvprintw(top + i, left, "%s", v);
     for (int j = 1; j < box_width - 1; j++) {
       mvprintw(top + i, left + j, " ");
     }
-    mvprintw(top + i, left + box_width - 1, "║");
+    mvprintw(top + i, left + box_width - 1, "%s", v);
   }
 
   // Нижняя граница
-  mvprintw(top + box_height - 1, left, "╚");
+  mvprintw(top + box_height - 1, left, "%s", bl);
   for (int i = 1; i < box_width - 1; i++) {
-    mvprintw(top + box_height - 1, left + i, "═");
+    mvprintw(top + box_height - 1, left + i, "%s", h);
   }
-  mvprintw(top + box_height - 1, left + box_width - 1, "╝");
+  mvprintw(top + box_height - 1, left + box_width - 1, "%s", br);
 
-  // Заголовок
   mvprintw(top - 1, left, "NEXT:");
 }
 
 void draw_stats_box(GameInfo_t game, int elapsed_seconds) {
-  int top = 8;                // ниже окна следующей фигуры
-  int left = 10 + WIDTH + 5;  // смещение от игрового поля
+#ifdef __linux__
+  const char *tl = "+", *tr = "+", *bl = "+", *br = "+";
+  const char *h = "-", *v = "|";
+#else
+  const char *tl = "╔", *tr = "╗", *bl = "╚", *br = "╝";
+  const char *h = "═", *v = "║";
+#endif
+
+  int top = 8;
+  int left = 10 + WIDTH + 5;
 
   int box_width = 14;
   int box_height = 5;
 
   // Верхняя граница
-  mvprintw(top, left, "╔");
+  mvprintw(top, left, "%s", tl);
   for (int i = 1; i < box_width; i++) {
-    mvprintw(top, left + i, "═");
+    mvprintw(top, left + i, "%s", h);
   }
-  mvprintw(top, left + box_width, "╗");
+  mvprintw(top, left + box_width, "%s", tr);
 
-  // Боковые границы + внутренняя часть
+  // Боковые границы
   for (int i = 1; i < box_height - 1; i++) {
-    mvprintw(top + i, left, "║");
+    mvprintw(top + i, left, "%s", v);
     for (int j = 1; j < box_width; j++) {
       mvprintw(top + i, left + j, " ");
     }
-    mvprintw(top + i, left + box_width, "║");
+    mvprintw(top + i, left + box_width, "%s", v);
   }
 
   // Нижняя граница
-  mvprintw(top + box_height - 1, left, "╚");
+  mvprintw(top + box_height - 1, left, "%s", bl);
   for (int i = 1; i < box_width; i++) {
-    mvprintw(top + box_height - 1, left + i, "═");
+    mvprintw(top + box_height - 1, left + i, "%s", h);
   }
-  mvprintw(top + box_height - 1, left + box_width, "╝");
+  mvprintw(top + box_height - 1, left + box_width, "%s", br);
 
-  // Вывод счёта и времени
   int minutes = elapsed_seconds / 60;
   int seconds = elapsed_seconds % 60;
 
@@ -154,7 +174,7 @@ void move_left(Game game, int *X, int Y) {
   }
 }
 
-void turn_right(Game game, const int X, const int Y) {
+void turn_right(Game game, int *X, int *Y) {
   int tmp[4][4] = {0};
   // Матрица поворота
   for (int i = 0; i < 4; i++) {
@@ -169,7 +189,7 @@ void turn_right(Game game, const int X, const int Y) {
     }
   }
 
-  clean_tetromino(*game.shape, X, Y);
+  clean_tetromino(*game.shape, *X, *Y);
 
   if (can_turn(game, tmp, &game.shape->x, &game.shape->y)) {
     // Особый случай для палки
@@ -190,9 +210,9 @@ void turn_right(Game game, const int X, const int Y) {
     }
 
     copy_shape(game.shape, tmp);
-    print_tetromino(*game.shape, X, Y);
+    print_tetromino(*game.shape, *X, *Y);
   } else
-    print_tetromino(*game.shape, X, Y);
+    print_tetromino(*game.shape, *X, *Y);
   refresh();
 }
 

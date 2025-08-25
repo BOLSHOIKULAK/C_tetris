@@ -22,7 +22,7 @@ void move_right(Game game, int *X, int Y);
 
 void move_left(Game game, int *X, int Y);
 
-void turn_right(Game game, const int X, const int Y);
+void turn_right(Game game, int *X, int *Y);
 
 void print_field_again(Game game);
 

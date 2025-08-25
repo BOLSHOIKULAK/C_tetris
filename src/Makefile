@@ -47,6 +47,8 @@ $(BUILD_DIR)/%.o: ./brick_game/tetris/%.c | $(BUILD_DIR)
 $(BUILD_DIR)/tetris_lib.a: $(TETRIS_LIB_O)
 	ar rcs $@ $^
 
+all: clean install uninstall
+
 # ----------------------
 # Установка игры
 # ----------------------
@@ -64,6 +66,7 @@ uninstall: clean
 test: clean $(BUILD_DIR)/tetris_lib.a | $(BUILD_DIR)
 	$(CC) $(FLAG_ER) $(COV_FLAGS) -g $(TESTS_C) -o $(BUILD_DIR)/test $(BUILD_DIR)/tetris_lib.a $(FLAG_TESTS)
 	./$(BUILD_DIR)/test
+	-rm -rf max_score.txt
 
 # ----------------------
 # Отчёт покрытия
@@ -73,10 +76,11 @@ gcov_report: clean $(BUILD_DIR)/tetris_lib.a
 	./$(BUILD_DIR)/greport
 	lcov -t "tetris" -o $(BUILD_DIR)/tetris.info -c -d .
 	genhtml -o ./report $(BUILD_DIR)/tetris.info --exclude "tests/*"
+	-rm -rf max_score.txt
 	$(OPEN_CMD) report/index.html
 
 dvi:
-	$(G)$(OPEN_CMD) documents/dvi.html
+	$(OPEN_CMD) documents/dvi.html
 
 # ----------------------
 # Чистка

@@ -1769,6 +1769,7 @@ int main(void) {
   srunner_add_suite(sr, end_game_suite());
   srunner_add_suite(sr, free_field_suite());
   srunner_add_suite(sr, max_score_suite());
+  srunner_add_suite(sr, stats_init_suite());
   srunner_add_suite(sr, get_key_suite());
   srunner_add_suite(sr, pause_state_suite());
   srunner_add_suite(sr, suite_getGameState());

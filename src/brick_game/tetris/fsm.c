@@ -101,7 +101,7 @@ void move_state(Game *game) {
   if (game->newAction) {
     switch (game->action) {
       case Action:
-        turn_right(*game, game->shape->x, game->shape->y);
+        turn_right(*game, &game->shape->x, &game->shape->y);
         break;
       case Left:
         move_left(*game, &game->shape->x, game->shape->y);
